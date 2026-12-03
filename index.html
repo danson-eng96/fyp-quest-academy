@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FYP Quest — CS Pre-Boarding Academy</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Canvas Confetti for Celebrations -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Animations & Print Styles */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
+    }
+    .pulse-glow {
+      animation: pulseGlow 2.5s infinite;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.5);
+      border-radius: 9999px;
+    }
+    /* Print Certificate Formatting */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #certificate-printable, #certificate-printable * {
+        visibility: visible;
+      }
+      #certificate-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 2rem;
+        background: white !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+        border: 8px double #4f46e5 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Student Name Modal (For Personalization & Certificate) -->
+  <div id="name-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl mb-4">
+        <i class="fa-solid fa-user-astronaut"></i>
+      </div>
+      <h3 class="text-xl font-bold mb-1">Welcome, Future Graduate!</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Enter your name so we can track your FYP Pre-Boarding XP and print it on your completion certificate.</p>
+      <input id="student-name-input" type="text" placeholder="e.g., Alex Tan / Nurul Aina" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4 font-medium" />
+      <div class="flex justify-end gap-2">
+        <button onclick="saveStudentName()" class="w-full py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition shadow-md">
+          Start My FYP Adventure <i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal (Replaces confirm) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-rotate-left"></i>
+      </div>
+      <h3 class="text-lg font-bold mb-1">Reset All Progress?</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">This will clear your XP, badges, and completed modules so you can practice again from Level 1.</p>
+      <div class="flex gap-3">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button onclick="confirmResetProgress()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold transition">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+          <i class="fa-solid fa-rocket text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-none">FYP <span class="text-indigo-600 dark:text-indigo-400">Quest</span></h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">CS Pre-Boarding Self-Learning Academy</p>
+        </div>
+      </div>
+
+      <!-- Live Gamification Stats Pill -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Streak Badge -->
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs font-bold" title="Daily Learning Streak">
+          <i class="fa-solid fa-fire text-amber-500"></i>
+          <span id="header-streak">1 Day</span>
+        </div>
+
+        <!-- Level & XP Pill -->
+        <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60">
+          <span id="header-level-badge" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">Lvl 1</span>
+          <div class="flex flex-col">
+            <span id="header-rank-title" class="text-xs font-bold text-indigo-950 dark:text-indigo-200 leading-tight">Code Cadet</span>
+            <div class="w-20 sm:w-28 h-1.5 bg-indigo-200 dark:bg-indigo-900 rounded-full overflow-hidden mt-0.5">
+              <div id="header-xp-bar" class="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-500" style="width: 10%"></div>
+            </div>
+          </div>
+          <span id="header-xp-text" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">0 XP</span>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Toggle Dark/Light Mode">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/70 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 sm:gap-2 py-2">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-house"></i> Basecamp
+        </button>
+        <button onclick="switchTab('tech')" data-tab="tech" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-cubes"></i> 1. Tech Foundations
+          <span id="nav-badge-tech" class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+        </button>
+        <button onclick="switchTab('critical')" data-tab="critical" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-brain"></i> 2. Critical Thinking
+          <span id="nav-badge-critical" class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+        </button>
+        <button onclick="switchTab('eq')" data-tab="eq" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-comments"></i> 3. Supervisor EQ
+          <span id="nav-badge-eq" class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+        </button>
+        <button onclick="switchTab('boss')" data-tab="boss" class="nav-tab flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+          <i class="fa-solid fa-trophy text-amber-500"></i> 4. Readiness Boss
+          <span id="nav-badge-boss" class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600"></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ========================================== -->
+    <!-- TAB 0: GAMIFIED DASHBOARD & PROFILE        -->
+    <!-- ========================================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      <!-- Hero Welcome Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 text-white p-6 sm:p-8 shadow-xl">
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-3 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold">
+              <i class="fa-solid fa-sparkles text-amber-300"></i> Zero-Panic FYP Warmup Zone
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Hey <span id="dash-student-name" class="underline decoration-amber-300 decoration-2 underline-offset-4">Cadet</span>! Ready to conquer your FYP?
+            </h2>
+            <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
+              Feeling lost about coding, system architecture, or talking to your supervisor? Totally normal! Complete these 4 bite-sized, interactive missions to build your confidence before Week 1 begins.
+            </p>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="switchTab('tech')" class="px-5 py-2.5 rounded-xl bg-white text-indigo-700 font-bold text-sm hover:bg-indigo-50 transition shadow-md flex items-center gap-2">
+                <i class="fa-solid fa-play"></i> Continue Learning
+              </button>
+              <button onclick="openNameModal()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-pen"></i> Edit Name
+              </button>
+            </div>
+          </div>
+
+          <!-- Character Rank Card -->
+          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 min-w-[260px] flex flex-col items-center text-center">
+            <div id="dash-rank-icon" class="w-16 h-16 rounded-2xl bg-amber-400 text-slate-900 flex items-center justify-center text-3xl shadow-lg mb-3 animate-float">
+              <i class="fa-solid fa-seedling"></i>
+            </div>
+            <span class="text-xs uppercase tracking-wider text-indigo-200 font-bold">Current Rank</span>
+            <h3 id="dash-rank-name" class="text-xl font-extrabold text-white">Level 1: Code Cadet</h3>
+            <p id="dash-next-level-hint" class="text-xs text-indigo-100 mt-1">Earn 150 XP to reach Bug Hunter</p>
+            <div class="w-full h-2.5 bg-black/25 rounded-full overflow-hidden mt-3">
+              <div id="dash-xp-bar" class="h-full bg-amber-400 transition-all duration-500" style="width: 10%"></div>
+            </div>
+            <div class="w-full flex justify-between text-[11px] font-mono text-indigo-200 mt-1.5">
+              <span id="dash-xp-current">0 XP</span>
+              <span id="dash-xp-target">150 XP</span>
+            </div>
+          </div>
+        </div>
+        <!-- Decorative Circles -->
+        <div class="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-white/5 pointer-events-none"></div>
+        <div class="absolute right-32 -top-16 w-40 h-40 rounded-full bg-white/5 pointer-events-none"></div>
+      </div>
+
+      <!-- 4 Core Pillars Mastery Tracker -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Pillar 1 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-layer-group"></i>
+            </div>
+            <span id="pillar-tech-pct" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">0%</span>
+          </div>
+          <h3 class="font-bold text-base">Technical Foundation</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Plain-English APIs, Databases, Git & System Blueprints.</p>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="pillar-tech-bar" class="h-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Pillar 2 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-magnifying-glass-chart"></i>
+            </div>
+            <span id="pillar-critical-pct" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950 text-purple-600 dark:text-purple-400">0%</span>
+          </div>
+          <h3 class="font-bold text-base">Critical Thinking</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">5-Whys Root Cause Debugging & Logic over Panic.</p>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="pillar-critical-bar" class="h-full bg-purple-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Pillar 3 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-handshake-angle"></i>
+            </div>
+            <span id="pillar-eq-pct" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">0%</span>
+          </div>
+          <h3 class="font-bold text-base">Supervisor EQ</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Smart questions, owning mistakes & handling feedback.</p>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="pillar-eq-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Pillar 4 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-list-check"></i>
+            </div>
+            <span id="pillar-pm-pct" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">0%</span>
+          </div>
+          <h3 class="font-bold text-base">Project Management</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">MVP Focus, Scope Creep Defense & Final Readiness.</p>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="pillar-pm-bar" class="h-full bg-amber-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mission Roadmap & Badges Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Interactive Mission Roadmap -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <i class="fa-solid fa-map-location-dot text-indigo-600"></i> Your Pre-Boarding Roadmap
+            </h3>
+            <span class="text-xs text-slate-500">Click any module to jump in</span>
+          </div>
+          <div class="space-y-3">
+            <!-- Step 1 -->
+            <div onclick="switchTab('tech')" class="group cursor-pointer p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between gap-4 transition">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center shrink-0 group-hover:scale-105 transition">M1</div>
+                <div>
+                  <h4 class="font-bold text-sm sm:text-base group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Technical Foundations (No-Jargon Zone)</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Learn APIs, Databases & Git via everyday analogies + Build a System Architecture.</p>
+                </div>
+              </div>
+              <span id="road-status-tech" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Start</span>
+            </div>
+
+            <!-- Step 2 -->
+            <div onclick="switchTab('critical')" class="group cursor-pointer p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between gap-4 transition">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-purple-600 text-white font-bold flex items-center justify-center shrink-0 group-hover:scale-105 transition">M2</div>
+                <div>
+                  <h4 class="font-bold text-sm sm:text-base group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Critical Thinking & "The Why Engine"</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Solve real FYP bugs using the 5-Whys method & survive the Scope Creep MVP game.</p>
+                </div>
+              </div>
+              <span id="road-status-critical" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Start</span>
+            </div>
+
+            <!-- Step 3 -->
+            <div onclick="switchTab('eq')" class="group cursor-pointer p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between gap-4 transition">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 group-hover:scale-105 transition">M3</div>
+                <div>
+                  <h4 class="font-bold text-sm sm:text-base group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Supervisor & Coach Chat Simulator (EQ)</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Practice asking smart questions, owning missed deadlines & receiving critique gracefully.</p>
+                </div>
+              </div>
+              <span id="road-status-eq" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0">Start</span>
+            </div>
+
+            <!-- Step 4 -->
+            <div onclick="switchTab('boss')" class="group cursor-pointer p-4 rounded-2xl border border-amber-300/70 dark:border-amber-700/50 hover:border-amber-500 bg-amber-50/40 dark:bg-amber-950/20 flex items-center justify-between gap-4 transition">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-amber-500 text-slate-900 font-bold flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <i class="fa-solid fa-crown"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm sm:text-base group-hover:text-amber-600 dark:group-hover:text-amber-400 transition">Final Boss: Pre-Boarding Readiness Quest</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Pass the ultimate FYP survival test and unlock your official Readiness Certificate!</p>
+                </div>
+              </div>
+              <span id="road-status-boss" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 shrink-0">Challenge</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unlocked Badges Shelf -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-lg flex items-center gap-2 mb-1">
+              <i class="fa-solid fa-award text-amber-500"></i> Skill Badges
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Complete activities to unlock all 6 badges.</p>
+            <div id="badges-grid" class="grid grid-cols-2 gap-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Need a fresh start?</span>
+            <button onclick="openResetModal()" class="text-xs font-semibold text-rose-500 hover:text-rose-600 transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Reset Progress
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODULE 1: TECHNICAL FOUNDATIONS            -->
+    <!-- ========================================== -->
+    <section id="tab-tech" class="tab-content hidden space-y-8">
+      <!-- Module Header -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Module 1 • Plain English CS</span>
+          <h2 class="text-2xl font-extrabold mt-1">Technical Foundations Made Simple</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">No scary textbooks here. Understand how software actually works using everyday real-world comparisons.</p>
+        </div>
+        <div class="px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-bold shrink-0">
+          <i class="fa-solid fa-star text-amber-500 mr-1"></i> Up to +150 XP
+        </div>
+      </div>
+
+      <!-- Part 1A: Visual Analogy Flip/Expand Cards -->
+      <div>
+        <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs flex items-center justify-center font-bold">1A</span>
+          Core FYP Concepts in Plain English (Click cards to reveal & earn XP)
+        </h3>
+        <div id="analogy-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Part 1B: Interactive System Architecture Builder -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">1B</span>
+              Interactive System Architecture Builder
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Every FYP needs a clear blueprint! Pick a project type below and click the components in the <strong>exact logical order</strong> data flows from user to storage.
+            </p>
+          </div>
+          <!-- Project Type Selector -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectArchScenario('web')" id="arch-btn-web" class="arch-type-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition">
+              <i class="fa-solid fa-globe mr-1"></i> E-Commerce Web App
+            </button>
+            <button onclick="selectArchScenario('mobile')" id="arch-btn-mobile" class="arch-type-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition">
+              <i class="fa-solid fa-mobile-screen mr-1"></i> Campus Bus Mobile App
+            </button>
+            <button onclick="selectArchScenario('ai')" id="arch-btn-ai" class="arch-type-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition">
+              <i class="fa-solid fa-robot mr-1"></i> Plant Disease AI Scanner
+            </button>
+          </div>
+        </div>
+
+        <!-- Scenario Prompt Box -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <span class="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">Your Mission Blueprint:</span>
+          <p id="arch-scenario-desc" class="text-sm font-medium mt-1"></p>
+        </div>
+
+        <!-- Available Component Blocks Pool -->
+        <div>
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Step 1: Click blocks below to add them into your pipeline (Left to Right):</p>
+          <div id="arch-pool" class="flex flex-wrap gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Pipeline Assembly Slots -->
+        <div class="p-5 rounded-2xl bg-slate-100/80 dark:bg-slate-950/70 border-2 border-dashed border-slate-300 dark:border-slate-700">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Your System Data Flow Pipeline</span>
+            <button onclick="clearArchPipeline()" class="text-xs font-semibold text-slate-500 hover:text-rose-500 transition">
+              <i class="fa-solid fa-trash-can mr-1"></i> Clear Pipeline
+            </button>
+          </div>
+          <div id="arch-pipeline" class="min-h-[84px] flex flex-wrap items-center gap-2 sm:gap-3">
+            <span class="text-xs text-slate-400 italic">Click components above to connect your system...</span>
+          </div>
+        </div>
+
+        <!-- Verify & Feedback Area -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div id="arch-feedback" class="text-sm font-medium"></div>
+          <button onclick="checkArchitecture()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition shrink-0">
+            <i class="fa-solid fa-check-circle mr-1.5"></i> Test Architecture
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODULE 2: CRITICAL THINKING & WHY ENGINE   -->
+    <!-- ========================================== -->
+    <section id="tab-critical" class="tab-content hidden space-y-8">
+      <!-- Module Header -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Module 2 • Problem Solving & Logic</span>
+          <h2 class="text-2xl font-extrabold mt-1">Critical Thinking & "The Why Engine"</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Weak students panic when errors happen. Strong engineers investigate systematically and protect their project scope.</p>
+        </div>
+        <div class="px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 text-xs font-bold shrink-0">
+          <i class="fa-solid fa-star text-amber-500 mr-1"></i> Up to +160 XP
+        </div>
+      </div>
+
+      <!-- Part 2A: Interactive "5 Whys" Root Cause Simulator -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-purple-600 text-white text-xs flex items-center justify-center font-bold">2A</span>
+              The "5 Whys" Root Cause Detective
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Dig past surface symptoms to find the real technical root cause instead of randomly changing code.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="loadWhyCase(0)" id="why-case-btn-0" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">Case 1: Login Bug</button>
+            <button onclick="loadWhyCase(1)" id="why-case-btn-1" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">Case 2: 99% AI Trap</button>
+          </div>
+        </div>
+
+        <!-- Detective Investigation Chain -->
+        <div id="why-chain-container" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Current Step Question & Choices -->
+        <div id="why-active-prompt" class="p-5 rounded-2xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Part 2B: Scope Creep Defense Mini-Game -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div>
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-900 text-xs flex items-center justify-center font-bold">2B</span>
+              Scope Creep Defense: MVP vs. Future Work
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              You have <strong>14 weeks</strong> to build a <em>Student Meal Planner App</em>. Trying to build everything causes burnout and failure. Sort each feature into <strong>MVP (Must Have Now)</strong> or <strong>Future Work (Phase 2)</strong>!
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              Sorted: <span id="scope-sorted-count" class="text-indigo-600 dark:text-indigo-400">0</span> / 6
+            </span>
+          </div>
+        </div>
+
+        <div id="scope-game-area" class="space-y-4">
+          <!-- Active Card to Classify -->
+          <div id="scope-card-box" class="p-6 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-800/60 border border-slate-200 dark:border-slate-700 text-center max-w-xl mx-auto shadow-sm">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Feature Proposal</span>
+            <h4 id="scope-feature-title" class="text-lg sm:text-xl font-extrabold mt-1 mb-2">User Email Login & Profile</h4>
+            <p id="scope-feature-desc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-5">Allows students to create an account and save their dietary preferences.</p>
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="classifyScopeFeature('mvp')" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bullseye"></i> Core MVP (Build Now)
+              </button>
+              <button onclick="classifyScopeFeature('future')" class="py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-clock"></i> Future Work (Chapter 6)
+              </button>
+            </div>
+          </div>
+
+          <!-- Feedback & Sorted Columns -->
+          <div id="scope-feedback" class="text-center text-sm font-medium min-h-[24px]"></div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="p-4 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50">
+              <h5 class="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400 mb-2"><i class="fa-solid fa-check mr-1"></i> MVP Scope (14-Week Target)</h5>
+              <ul id="scope-list-mvp" class="space-y-1.5 text-xs"></ul>
+            </div>
+            <div class="p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/50">
+              <h5 class="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-400 mb-2"><i class="fa-solid fa-forward mr-1"></i> Future Work (Good for Report!)</h5>
+              <ul id="scope-list-future" class="space-y-1.5 text-xs"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODULE 3: SUPERVISOR & COACH EQ SIMULATOR  -->
+    <!-- ========================================== -->
+    <section id="tab-eq" class="tab-content hidden space-y-6">
+      <!-- Module Header -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Module 3 • Emotional Intelligence & Etiquette</span>
+          <h2 class="text-2xl font-extrabold mt-1">Supervisor & Industry Coach Chat Simulator</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Your supervisor wants to help you—but communication matters! Practice handling tricky academic conversations with high EQ.</p>
+        </div>
+        <div class="px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0">
+          <i class="fa-solid fa-star text-amber-500 mr-1"></i> Up to +180 XP
+        </div>
+      </div>
+
+      <!-- Scenario Selector Tabs -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <button onclick="loadEqScenario(0)" id="eq-tab-0" class="eq-scenario-btn p-4 rounded-2xl border text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">Scenario 1</span>
+            <span id="eq-done-0" class="text-xs font-bold text-slate-400">Unfinished</span>
+          </div>
+          <h4 class="font-bold text-sm">Stuck on a Nasty Bug</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">How to ask for help without saying "It doesn't work."</p>
+        </button>
+
+        <button onclick="loadEqScenario(1)" id="eq-tab-1" class="eq-scenario-btn p-4 rounded-2xl border text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">Scenario 2</span>
+            <span id="eq-done-1" class="text-xs font-bold text-slate-400">Unfinished</span>
+          </div>
+          <h4 class="font-bold text-sm">Missed Proposal Deadline</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Owning delays honestly with a recovery plan.</p>
+        </button>
+
+        <button onclick="loadEqScenario(2)" id="eq-tab-2" class="eq-scenario-btn p-4 rounded-2xl border text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400">Scenario 3</span>
+            <span id="eq-done-2" class="text-xs font-bold text-slate-400">Unfinished</span>
+          </div>
+          <h4 class="font-bold text-sm">Harsh Critique from Coach</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Receiving tough feedback without getting defensive.</p>
+        </button>
+      </div>
+
+      <!-- Chat Simulator Window & EQ Meter -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chat Box -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+          <!-- Chat Header -->
+          <div class="px-5 py-3.5 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold">
+                <i class="fa-solid fa-user-tie"></i>
+              </div>
+              <div>
+                <h4 id="eq-persona-name" class="font-bold text-sm">Dr. Sarah Lim (FYP Supervisor)</h4>
+                <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Online • Office Hours</p>
+              </div>
+            </div>
+            <span id="eq-step-badge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Turn 1/2</span>
+          </div>
+
+          <!-- Messages Feed -->
+          <div id="eq-chat-feed" class="p-5 space-y-4 min-h-[260px] max-h-[380px] overflow-y-auto bg-slate-50/40 dark:bg-slate-950/40">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Student Reply Options -->
+          <div id="eq-reply-options" class="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Live Supervisor Impression & EQ Coach Panel -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-5">
+          <div>
+            <h4 class="font-bold text-base flex items-center gap-2 mb-3">
+              <i class="fa-solid fa-gauge-high text-emerald-500"></i> Supervisor Impression Meter
+            </h4>
+
+            <!-- Meter Gauge -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
+              <div class="text-3xl font-extrabold font-mono" id="eq-meter-score">70%</div>
+              <div id="eq-meter-label" class="text-xs font-bold text-slate-500 mt-0.5">Neutral / Professional</div>
+              <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-3">
+                <div id="eq-meter-bar" class="h-full bg-amber-500 transition-all duration-500" style="width: 70%"></div>
+              </div>
+            </div>
+
+            <!-- Coach Feedback Explanation -->
+            <div class="mt-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">EQ Coach Analysis</span>
+              <div id="eq-coach-feedback" class="mt-2 p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                Choose a response on the left to see how your supervisor perceives your communication style!
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200">
+            <strong><i class="fa-solid fa-lightbulb mr-1 text-amber-500"></i> Golden Rule:</strong> Supervisors don't expect you to know everything—they expect honesty, effort, and structured thinking.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MODULE 4: FINAL BOSS & CERTIFICATE         -->
+    <!-- ========================================== -->
+    <section id="tab-boss" class="tab-content hidden space-y-6">
+      <!-- Boss Intro Banner -->
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-500/30">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold mb-2">
+              <i class="fa-solid fa-dragon"></i> Final Pre-Boarding Challenge
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold">FYP Readiness Boss Quest</h2>
+            <p class="text-slate-300 text-sm mt-1 max-w-2xl">
+              Combine everything you learned—System Architecture, Root Cause Debugging, Scope Management, and Supervisor EQ. Score at least <strong>4 out of 5</strong> to unlock your official FYP Pre-Boarding Readiness Certificate!
+            </p>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 text-center shrink-0 border border-white/15">
+            <span class="text-xs text-indigo-200 block">Passing Score</span>
+            <span class="text-2xl font-extrabold text-amber-400">80% (4/5)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Container -->
+      <div id="boss-quiz-container" class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm max-w-3xl mx-auto">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Unlockable Certificate Section -->
+      <div id="certificate-section" class="hidden space-y-4 max-w-4xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 rounded-2xl no-print">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg">
+              <i class="fa-solid fa-certificate"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-emerald-900 dark:text-emerald-200">Congratulations! Your Certificate is Unlocked!</h4>
+              <p class="text-xs text-emerald-700 dark:text-emerald-400">Show this to your FYP Supervisor or print/save as PDF for your pre-boarding portfolio.</p>
+            </div>
+          </div>
+          <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-print"></i> Print / Save as PDF
+          </button>
+        </div>
+
+        <!-- Printable Certificate Card -->
+        <div id="certificate-printable" class="bg-white text-slate-900 rounded-3xl p-8 sm:p-12 border-8 border-double border-indigo-600 shadow-2xl relative overflow-hidden text-center">
+          <div class="flex justify-center mb-4">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-3xl shadow-md">
+              <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+          </div>
+          <p class="text-xs font-bold uppercase tracking-[0.25em] text-indigo-600">Computer Science Department • Pre-Boarding Academy</p>
+          <h2 class="text-2xl sm:text-4xl font-extrabold mt-2 tracking-tight text-slate-900">Certificate of FYP Readiness</h2>
+          <p class="text-sm text-slate-500 mt-4">This certifies that</p>
+          <div id="cert-student-name" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 my-2 border-b-2 border-slate-200 inline-block px-8 pb-1">
+            Computer Science Student
+          </div>
+          <p class="text-sm text-slate-600 max-w-xl mx-auto mt-3 leading-relaxed">
+            has successfully completed the <strong>FYP Quest Pre-Boarding Training</strong>, demonstrating foundational competency in Software System Architecture, Critical Root-Cause Thinking, Scope Management, and Professional Supervisor Communication (EQ).
+          </p>
+
+          <!-- Earned Stats & Badges on Certificate -->
+          <div class="grid grid-cols-3 gap-4 max-w-lg mx-auto my-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div>
+              <span class="text-[11px] uppercase font-bold text-slate-400 block">Final Rank</span>
+              <span id="cert-rank" class="text-sm font-extrabold text-slate-800">FYP Ready</span>
+            </div>
+            <div>
+              <span class="text-[11px] uppercase font-bold text-slate-400 block">Total XP</span>
+              <span id="cert-xp" class="text-sm font-extrabold text-indigo-600 font-mono">500 XP</span>
+            </div>
+            <div>
+              <span class="text-[11px] uppercase font-bold text-slate-400 block">Boss Score</span>
+              <span id="cert-score" class="text-sm font-extrabold text-emerald-600 font-mono">5 / 5</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between max-w-xl mx-auto pt-6 border-t border-slate-200 text-xs text-slate-500 gap-4">
+            <div class="text-left">
+              <p class="font-bold text-slate-800">Date Issued</p>
+              <p id="cert-date">December 3, 2026</p>
+            </div>
+            <div class="text-center">
+              <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 font-bold">
+                <i class="fa-solid fa-shield-check mr-1"></i> Verified Pre-Boarded Cadet
+              </span>
+            </div>
+            <div class="text-right">
+              <p class="font-bold text-slate-800">FYP Quest Academy</p>
+              <p>CS Self-Learning System</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400 no-print">
+    <p>FYP Quest • Built to empower Computer Science students with confidence, logic, and emotional intelligence.</p>
+  </footer>
+
+  <!-- ========================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC               -->
+  <!-- ========================================== -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. STATE MANAGEMENT & LOCAL STORAGE PERSISTENCE
+    // ---------------------------------------------------------
+    const STORAGE_KEY = 'fyp_quest_student_state_v1';
+
+    const defaultState = {
+      studentName: '',
+      xp: 0,
+      streak: 1,
+      lastVisitDate: new Date().toDateString(),
+      theme: 'light',
+      // Module 1 Progress
+      analogiesRead: [], // array of analogy ids
+      archSolved: [],    // array of scenario keys: 'web', 'mobile', 'ai'
+      // Module 2 Progress
+      whyCasesSolved: [], // array of case indices: 0, 1
+      scopeSortedIds: [], // array of sorted feature ids
+      // Module 3 Progress
+      eqScenariosSolved: [], // array of scenario indices: 0, 1, 2
+      // Module 4 Boss Progress
+      bossCompleted: false,
+      bossScore: 0
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        return { ...defaultState, ...parsed };
+      } catch (e) {
+        console.warn('Could not load state from localStorage:', e);
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+      updateAllUI();
+    }
+
+    // ---------------------------------------------------------
+    // 2. GAMIFICATION ENGINE (XP, LEVELS, BADGES, TOASTS)
+    // ---------------------------------------------------------
+    const LEVELS = [
+      { level: 1, title: 'Code Cadet', minXp: 0, maxXp: 150, icon: 'fa-seedling' },
+      { level: 2, title: 'Bug Hunter', minXp: 150, maxXp: 320, icon: 'fa-bug-slash' },
+      { level: 3, title: 'System Architect', minXp: 320, maxXp: 500, icon: 'fa-sitemap' },
+      { level: 4, title: 'FYP Ready', minXp: 500, maxXp: 9999, icon: 'fa-crown' }
+    ];
+
+    const BADGES = [
+      {
+        id: 'jargon_slayer',
+        name: 'Jargon Slayer',
+        desc: 'Read all 4 plain-English tech analogies',
+        icon: 'fa-book-open-reader',
+        color: 'bg-blue-500',
+        unlocked: () => state.analogiesRead.length >= 4
+      },
+      {
+        id: 'blueprint_builder',
+        name: 'Blueprint Builder',
+        desc: 'Build all 3 system architectures correctly',
+        icon: 'fa-cubes',
+        color: 'bg-indigo-500',
+        unlocked: () => state.archSolved.length >= 3
+      },
+      {
+        id: 'root_detective',
+        name: '5-Whys Detective',
+        desc: 'Solve both root-cause debugging cases',
+        icon: 'fa-magnifying-glass',
+        color: 'bg-purple-500',
+        unlocked: () => state.whyCasesSolved.length >= 2
+      },
+      {
+        id: 'scope_guardian',
+        name: 'Scope Guardian',
+        desc: 'Defend MVP against Scope Creep',
+        icon: 'fa-shield-halved',
+        color: 'bg-amber-500',
+        unlocked: () => state.scopeSortedIds.length >= 6
+      },
+      {
+        id: 'diplomat',
+        name: 'EQ Diplomat',
+        desc: 'Master all 3 supervisor chat simulations',
+        icon: 'fa-handshake',
+        color: 'bg-emerald-500',
+        unlocked: () => state.eqScenariosSolved.length >= 3
+      },
+      {
+        id: 'fyp_certified',
+        name: 'FYP Certified',
+        desc: 'Defeat the Pre-Boarding Readiness Boss',
+        icon: 'fa-award',
+        color: 'bg-rose-500',
+        unlocked: () => state.bossCompleted
+      }
+    ];
+
+    function getCurrentLevelInfo(xp) {
+      for (let i = LEVELS.length - 1; i >= 0; i--) {
+        if (xp >= LEVELS[i].minXp) return LEVELS[i];
+      }
+      return LEVELS[0];
+    }
+
+    function awardXP(amount, reason) {
+      const oldLevel = getCurrentLevelInfo(state.xp).level;
+      state.xp += amount;
+      const newLevelObj = getCurrentLevelInfo(state.xp);
+
+      showToast(`+${amount} XP — ${reason}`, 'xp');
+
+      if (newLevelObj.level > oldLevel) {
+        setTimeout(() => {
+          showToast(`LEVEL UP! You are now Level ${newLevelObj.level}: ${newLevelObj.title}!`, 'level');
+          triggerCelebration();
+        }, 500);
+      }
+      saveState();
+    }
+
+    function triggerCelebration() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      let styles = 'bg-slate-900 text-white border-slate-700';
+      let icon = 'fa-circle-info text-indigo-400';
+
+      if (type === 'xp') {
+        styles = 'bg-indigo-600 text-white border-indigo-400';
+        icon = 'fa-star text-amber-300';
+      } else if (type === 'level') {
+        styles = 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 border-amber-300 font-bold';
+        icon = 'fa-trophy text-slate-900';
+      } else if (type === 'error') {
+        styles = 'bg-rose-600 text-white border-rose-400';
+        icon = 'fa-circle-exclamation text-white';
+      }
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm transform transition-all duration-300 translate-y-2 opacity-0 ${styles}`;
+      toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ---------------------------------------------------------
+    // 3. NAVIGATION, THEME & MODALS
+    // ---------------------------------------------------------
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const activeSection = document.getElementById(`tab-${tabId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200/70', 'dark:hover:bg-slate-800');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-200/70', 'dark:hover:bg-slate-800');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (state.theme === 'dark') {
+        html.classList.add('dark');
+        icon.className = 'fa-solid fa-sun text-amber-400';
+      } else {
+        html.classList.remove('dark');
+        icon.className = 'fa-solid fa-moon';
+      }
+    }
+
+    function openNameModal() {
+      document.getElementById('student-name-input').value = state.studentName || '';
+      document.getElementById('name-modal').classList.remove('hidden');
+      document.getElementById('name-modal').classList.add('flex');
+    }
+
+    function saveStudentName() {
+      const val = document.getElementById('student-name-input').value.trim();
+      state.studentName = val || 'CS Cadet';
+      document.getElementById('name-modal').classList.add('hidden');
+      document.getElementById('name-modal').classList.remove('flex');
+      saveState();
+      showToast(`Welcome aboard, ${state.studentName}!`, 'info');
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+      document.getElementById('reset-modal').classList.add('flex');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+      document.getElementById('reset-modal').classList.remove('flex');
+    }
+
+    function confirmResetProgress() {
+      const savedName = state.studentName;
+      const savedTheme = state.theme;
+      state = { ...defaultState, studentName: savedName, theme: savedTheme };
+      saveState();
+      closeResetModal();
+      // Re-init interactive modules
+      selectArchScenario('web');
+      loadWhyCase(0);
+      initScopeGame();
+      loadEqScenario(0);
+      initBossQuiz();
+      showToast('Progress reset! Ready for a fresh run.', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 4. MODULE 1: TECHNICAL FOUNDATIONS (ANALOGIES + BUILDER)
+    // ---------------------------------------------------------
+    const ANALOGIES = [
+      {
+        id: 'api',
+        term: 'API (REST / JSON)',
+        analogy: 'Restaurant Waiter',
+        icon: 'fa-bell-concierge',
+        color: 'text-blue-600 bg-blue-100 dark:bg-blue-900/40 dark:text-blue-400',
+        short: 'Carries orders between Frontend & Backend.',
+        detail: 'You (Frontend) cannot walk into the restaurant kitchen (Database) directly. You tell the Waiter (API) what you want, the waiter asks the kitchen, and brings back your food (JSON data).'
+      },
+      {
+        id: 'db',
+        term: 'Database (SQL / NoSQL)',
+        analogy: 'Digital Filing Cabinet',
+        icon: 'fa-database',
+        color: 'text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 dark:text-emerald-400',
+        short: 'Remembers data even after power turns off.',
+        detail: 'Variables in code forget everything when you refresh the page. A Database is a locked cabinet with labeled folders (Tables) so user accounts and orders stay safe forever.'
+      },
+      {
+        id: 'git',
+        term: 'Git & GitHub',
+        analogy: 'Video Game Save Points',
+        icon: 'fa-code-branch',
+        color: 'text-purple-600 bg-purple-100 dark:bg-purple-900/40 dark:text-purple-400',
+        short: 'Lets you rewind time when code breaks.',
+        detail: 'Before fighting a boss, you save your game. In FYP, every "git commit" is a save point. If you accidentally delete working code at 2 AM, you can load your last save!'
+      },
+      {
+        id: 'frontend_backend',
+        term: 'Frontend vs Backend',
+        analogy: 'Car Dashboard vs Engine',
+        icon: 'fa-car',
+        color: 'text-amber-600 bg-amber-100 dark:bg-amber-900/40 dark:text-amber-400',
+        short: 'What users see vs. what does the heavy work.',
+        detail: 'The steering wheel and speedometer (Frontend: HTML/React/Flutter) look nice and take input. The engine under the hood (Backend: Python/Node/Java) actually moves the car and checks security.'
+      }
+    ];
+
+    function renderAnalogies() {
+      const grid = document.getElementById('analogy-cards-grid');
+      grid.innerHTML = ANALOGIES.map(item => {
+        const isRead = state.analogiesRead.includes(item.id);
+        return `
+          <div onclick="readAnalogy('${item.id}')" class="cursor-pointer rounded-2xl p-5 bg-white dark:bg-slate-900 border ${isRead ? 'border-blue-400 dark:border-blue-600' : 'border-slate-200 dark:border-slate-800'} shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-xl ${item.color} flex items-center justify-center text-lg">
+                  <i class="fa-solid ${item.icon}"></i>
+                </div>
+                ${isRead
+                  ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300"><i class="fa-solid fa-check mr-1"></i>Learned</span>'
+                  : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">+15 XP</span>'
+                }
+              </div>
+              <h4 class="font-extrabold text-base">${item.term}</h4>
+              <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">= "${item.analogy}"</p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${isRead ? item.detail : item.short}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-400 flex items-center justify-between">
+              <span>${isRead ? 'Analogy unlocked!' : 'Click to expand explanation'}</span>
+              <i class="fa-solid ${isRead ? 'fa-eye' : 'fa-hand-pointer'}"></i>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function readAnalogy(id) {
+      if (!state.analogiesRead.includes(id)) {
+        state.analogiesRead.push(id);
+        awardXP(15, 'Learned a Core CS Concept!');
+      }
+      renderAnalogies();
+    }
+
+    // System Architecture Builder Data
+    const ARCH_SCENARIOS = {
+      web: {
+        title: 'E-Commerce Web App',
+        desc: 'A student clicks "Buy Notebook" in their browser, sends a secure order request, processes payment logic, and saves the receipt permanently.',
+        blocks: [
+          { id: 'browser', label: 'Web Browser (React/HTML)', icon: 'fa-window-maximize' },
+          { id: 'rest_api', label: 'REST API Endpoint', icon: 'fa-exchange-alt' },
+          { id: 'backend', label: 'Backend Server (Node/Python)', icon: 'fa-server' },
+          { id: 'sql_db', label: 'SQL Database (Orders)', icon: 'fa-database' },
+          { id: 'css_file', label: 'CSS Color Theme', icon: 'fa-palette' } // Distractor
+        ],
+        solution: ['browser', 'rest_api', 'backend', 'sql_db'],
+        tip: 'Data always flows: User Interface (Browser) -> Messenger (REST API) -> Business Logic (Backend) -> Permanent Storage (SQL Database)!'
+      },
+      mobile: {
+        title: 'Campus Bus Mobile App',
+        desc: 'A student opens their Flutter/Android app to check live shuttle bus locations fetched from the university backend and GPS database.',
+        blocks: [
+          { id: 'mobile_ui', label: 'Mobile App (Flutter)', icon: 'fa-mobile-screen' },
+          { id: 'json_api', label: 'JSON HTTP Request', icon: 'fa-cloud-arrow-up' },
+          { id: 'bus_server', label: 'Bus Tracking API Server', icon: 'fa-server' },
+          { id: 'gps_db', label: 'Cloud Database (Firebase)', icon: 'fa-database' },
+          { id: 'printer', label: 'PDF Printer Driver', icon: 'fa-print' } // Distractor
+        ],
+        solution: ['mobile_ui', 'json_api', 'bus_server', 'gps_db'],
+        tip: 'Spot on! Mobile apps never connect directly to databases for security—they always go through an HTTP API and Backend Server.'
+      },
+      ai: {
+        title: 'Plant Disease AI Scanner',
+        desc: 'A farmer uploads a leaf photo on a web interface, sends it to a Python Flask API, runs a trained CNN Deep Learning Model, and logs the diagnosis.',
+        blocks: [
+          { id: 'upload_ui', label: 'Photo Upload UI', icon: 'fa-camera' },
+          { id: 'flask_api', label: 'Python API (Flask/FastAPI)', icon: 'fa-plug' },
+          { id: 'cnn_model', label: 'Trained CNN AI Model', icon: 'fa-brain' },
+          { id: 'history_db', label: 'Diagnosis History DB', icon: 'fa-database' },
+          { id: 'game_engine', label: '3D Physics Engine', icon: 'fa-gamepad' } // Distractor
+        ],
+        solution: ['upload_ui', 'flask_api', 'cnn_model', 'history_db'],
+        tip: 'Awesome! In an AI FYP, your trained model sits on the Backend behind an API so the Frontend can send images and get predictions.'
+      }
+    };
+
+    let currentArchKey = 'web';
+    let userPipeline = [];
+
+    function selectArchScenario(key) {
+      currentArchKey = key;
+      userPipeline = [];
+      document.getElementById('arch-feedback').innerHTML = '';
+
+      // Update active button styling
+      ['web', 'mobile', 'ai'].forEach(k => {
+        const btn = document.getElementById(`arch-btn-${k}`);
+        const isSolved = state.archSolved.includes(k);
+        if (k === key) {
+          btn.className = 'arch-type-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition';
+        } else {
+          btn.className = 'arch-type-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        }
+        if (isSolved && !btn.innerHTML.includes('fa-check')) {
+          btn.innerHTML += ' <i class="fa-solid fa-check text-emerald-300 ml-1"></i>';
+        }
+      });
+
+      const sc = ARCH_SCENARIOS[key];
+      document.getElementById('arch-scenario-desc').textContent = sc.desc;
+
+      // Render shuffled pool
+      const shuffled = [...sc.blocks].sort(() => Math.random() - 0.5);
+      const poolEl = document.getElementById('arch-pool');
+      poolEl.innerHTML = shuffled.map(b => `
+        <button onclick="addBlockToPipeline('${b.id}')" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-indigo-500 text-xs font-bold shadow-sm flex items-center gap-2 transition active:scale-95">
+          <i class="fa-solid ${b.icon} text-indigo-500"></i> ${b.label}
+        </button>
+      `).join('');
+
+      renderPipeline();
+    }
+
+    function addBlockToPipeline(blockId) {
+      if (userPipeline.includes(blockId)) {
+        showToast('That component is already in your pipeline!', 'info');
+        return;
+      }
+      if (userPipeline.length >= 4) {
+        showToast('Pipeline has 4 slots max. Click "Test Architecture" or remove a block.', 'info');
+        return;
+      }
+      userPipeline.push(blockId);
+      renderPipeline();
+    }
+
+    function removeBlockFromPipeline(index) {
+      userPipeline.splice(index, 1);
+      renderPipeline();
+    }
+
+    function clearArchPipeline() {
+      userPipeline = [];
+      document.getElementById('arch-feedback').innerHTML = '';
+      renderPipeline();
+    }
+
+    function renderPipeline() {
+      const pipeEl = document.getElementById('arch-pipeline');
+      if (userPipeline.length === 0) {
+        pipeEl.innerHTML = '<span class="text-xs text-slate-400 italic">Click components above to connect your system...</span>';
+        return;
+      }
+      const sc = ARCH_SCENARIOS[currentArchKey];
+      pipeEl.innerHTML = userPipeline.map((id, idx) => {
+        const block = sc.blocks.find(b => b.id === id);
+        return `
+          <div class="flex items-center gap-2">
+            <div onclick="removeBlockFromPipeline(${idx})" title="Click to remove" class="cursor-pointer px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow flex items-center gap-2 hover:bg-rose-600 transition">
+              <span class="w-4 h-4 rounded-full bg-white/20 text-[10px] flex items-center justify-center">${idx + 1}</span>
+              <i class="fa-solid ${block.icon}"></i>
+              <span>${block.label}</span>
+              <i class="fa-solid fa-xmark text-white/70 ml-1"></i>
+            </div>
+            ${idx < userPipeline.length - 1 ? '<i class="fa-solid fa-arrow-right text-slate-400"></i>' : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function checkArchitecture() {
+      const sc = ARCH_SCENARIOS[currentArchKey];
+      const fb = document.getElementById('arch-feedback');
+
+      if (userPipeline.length < 4) {
+        fb.innerHTML = `<span class="text-amber-600 dark:text-amber-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Add 4 components to complete the full data flow!</span>`;
+        return;
+      }
+
+      const isCorrect = sc.solution.every((val, idx) => userPipeline[idx] === val);
+      if (isCorrect) {
+        fb.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Blueprint Validated! ${sc.tip}</span>`;
+        if (!state.archSolved.includes(currentArchKey)) {
+          state.archSolved.push(currentArchKey);
+          awardXP(30, `Built ${sc.title} Architecture!`);
+          selectArchScenario(currentArchKey); // refresh checkmark
+          // restore feedback message
+          document.getElementById('arch-feedback').innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Blueprint Validated! ${sc.tip}</span>`;
+        }
+      } else {
+        fb.innerHTML = `<span class="text-rose-600 dark:text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i> Data flow broken! Hint: Start with what the User touches, then the API messenger, then the Server/AI brain, and end at the Database.</span>`;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 5. MODULE 2: CRITICAL THINKING (5 WHYS & SCOPE CREEP)
+    // ---------------------------------------------------------
+    const WHY_CASES = [
+      {
+        title: 'Case 1: "My Login Page Doesn\'t Work!"',
+        symptom: 'Symptom: You click "Login" on your FYP web app, and nothing happens on the screen.',
+        steps: [
+          {
+            question: 'Why #1: The screen stays frozen when clicking Login. What is your FIRST logical step?',
+            options: [
+              { text: 'Delete the whole login file and copy-paste new code from ChatGPT.', correct: false, why: 'Blindly replacing code destroys what already works and teaches you nothing.' },
+              { text: 'Open Browser DevTools (F12) -> Console & Network tab to see if an error occurred.', correct: true, why: 'Always inspect evidence first! The Network tab shows a "404 Not Found" error on /api/login.' }
+            ]
+          },
+          {
+            question: 'Why #2: Network tab shows "404 Not Found" when calling POST /api/login. Why?',
+            options: [
+              { text: 'Check the backend server terminal to see if the server is running and check the route URL spelling.', correct: true, why: 'Smart! You discover the frontend called "/api/logn" (a typo!) instead of "/api/login".' },
+              { text: 'Reinstall Windows and format your laptop.', correct: false, why: 'Way too extreme! A 404 error simply means the URL path didn\'t match.' }
+            ]
+          },
+          {
+            question: 'Why #3 (Root Cause): You fixed the typo! Now it returns "500 Server Error: password hash undefined". What did we learn?',
+            options: [
+              { text: 'Root Cause Found: Read error messages step-by-step (UI -> Network -> Backend Logs) instead of guessing!', correct: true, why: 'Bingo! Breaking a vague "it doesn\'t work" into specific error codes makes any bug solvable.' },
+              { text: 'Give up and remove login from the project completely.', correct: false, why: 'Never quit when you are one error message away from the solution!' }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Case 2: "My AI Model Has 99% Accuracy, But Fails in Demo!"',
+        symptom: 'Symptom: Your FYP Skin Disease Classifier got 99.2% accuracy in Jupyter Notebook, but predicts wrong on every live webcam photo.',
+        steps: [
+          {
+            question: 'Why #1: Why would an AI model score 99% in training but fail on real-world photos?',
+            options: [
+              { text: 'Check how the training dataset was split—did we accidentally leak test images into training (Data Leakage / Overfitting)?', correct: true, why: 'Great critical thinking! The model memorized the training photos instead of learning real features.' },
+              { text: 'Buy a more expensive RGB gaming mouse.', correct: false, why: 'Hardware accessories do not fix machine learning bias!' }
+            ]
+          },
+          {
+            question: 'Why #2: After fixing the train/test split, accuracy is 85%, yet live webcam photos still fail. Why?',
+            options: [
+              { text: 'Compare training images vs. webcam images: Training images were cropped, bright, and 224x224 pixels, while webcam photos are dark and uncropped!', correct: true, why: 'Root Cause Found! Input preprocessing must match how the model was trained.' },
+              { text: 'Tell the supervisor the webcam is haunted.', correct: false, why: 'Always check input data preprocessing in AI pipelines!' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let activeWhyCaseIdx = 0;
+    let activeWhyStepIdx = 0;
+
+    function loadWhyCase(caseIdx) {
+      activeWhyCaseIdx = caseIdx;
+      activeWhyStepIdx = 0;
+
+      [0, 1].forEach(i => {
+        const btn = document.getElementById(`why-case-btn-${i}`);
+        if (i === caseIdx) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border border-purple-600 bg-purple-600 text-white transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        }
+      });
+
+      renderWhyDetective();
+    }
+
+    function renderWhyDetective() {
+      const c = WHY_CASES[activeWhyCaseIdx];
+      const chainEl = document.getElementById('why-chain-container');
+      const promptEl = document.getElementById('why-active-prompt');
+
+      // Render Symptom + Solved Steps
+      let html = `
+        <div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200">
+          <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> ${c.symptom}
+        </div>
+      `;
+
+      for (let i = 0; i < activeWhyStepIdx; i++) {
+        const solvedOpt = c.steps[i].options.find(o => o.correct);
+        html += `
+          <div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 text-xs sm:text-sm flex items-start gap-2.5">
+            <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5"></i>
+            <div>
+              <p class="font-bold text-emerald-900 dark:text-emerald-200">${c.steps[i].question}</p>
+              <p class="text-emerald-700 dark:text-emerald-300 mt-0.5">${solvedOpt.why}</p>
+            </div>
+          </div>
+        `;
+      }
+      chainEl.innerHTML = html;
+
+      // Render Current Question or Completion Banner
+      if (activeWhyStepIdx >= c.steps.length) {
+        promptEl.innerHTML = `
+          <div class="text-center py-2">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 mx-auto flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-check-double"></i>
+            </div>
+            <h4 class="font-extrabold text-base text-emerald-700 dark:text-emerald-300">Root Cause Solved!</h4>
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">You traced the symptom down to its true technical cause without panicking.</p>
+          </div>
+        `;
+        if (!state.whyCasesSolved.includes(activeWhyCaseIdx)) {
+          state.whyCasesSolved.push(activeWhyCaseIdx);
+          awardXP(40, `Solved ${c.title}!`);
+        }
+        return;
+      }
+
+      const step = c.steps[activeWhyStepIdx];
+      promptEl.innerHTML = `
+        <h4 class="font-bold text-sm sm:text-base text-purple-950 dark:text-purple-200">${step.question}</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${step.options.map((opt, idx) => `
+            <button onclick="answerWhyStep(${idx})" class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 hover:border-purple-500 text-left text-xs sm:text-sm font-medium transition shadow-sm">
+              ${opt.text}
+            </button>
+          `).join('')}
+        </div>
+        <div id="why-wrong-feedback" class="text-xs font-semibold text-rose-600 dark:text-rose-400"></div>
+      `;
+    }
+
+    function answerWhyStep(optIdx) {
+      const step = WHY_CASES[activeWhyCaseIdx].steps[activeWhyStepIdx];
+      const chosen = step.options[optIdx];
+      if (chosen.correct) {
+        activeWhyStepIdx++;
+        renderWhyDetective();
+      } else {
+        document.getElementById('why-wrong-feedback').innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i> Not quite: ${chosen.why}`;
+      }
+    }
+
+    // Scope Creep Mini-Game Data
+    const SCOPE_FEATURES = [
+      { id: 'f1', title: 'User Login & Calorie Goal Setup', desc: 'Basic authentication and daily calorie target input.', type: 'mvp', reason: 'Essential core requirement for any personalized meal planner.' },
+      { id: 'f2', title: 'Blockchain Crypto Loyalty Rewards', desc: 'Mint NFT tokens whenever a student eats broccoli.', type: 'future', reason: 'Classic Scope Creep! Buzzwords add huge complexity with zero core value.' },
+      { id: 'f3', title: 'Daily Meal Log & Calorie Calculator', desc: 'Add breakfast/lunch/dinner and see remaining daily calories.', type: 'mvp', reason: 'This is the main problem your FYP solves—must be in MVP!' },
+      { id: 'f4', title: '3D Metaverse Virtual Cafeteria', desc: 'Walk around a VR dining hall with an avatar.', type: 'future', reason: 'Way too big for 14 weeks! Put this in "Chapter 6: Future Work".' },
+      { id: 'f5', title: 'Weekly Nutrition Summary Chart', desc: 'Simple bar chart showing calories consumed over 7 days.', type: 'mvp', reason: 'High value, achievable in 1–2 days using a chart library.' },
+      { id: 'f6', title: 'Smartwatch Heart-Rate & Blood Glucose Sync', desc: 'Real-time medical hardware integration with Apple Watch & Garmin.', type: 'future', reason: 'Hardware APIs & medical compliance will derail your FYP timeline.' }
+    ];
+
+    let currentScopeIndex = 0;
+
+    function initScopeGame() {
+      // Find first unsorted feature
+      currentScopeIndex = SCOPE_FEATURES.findIndex(f => !state.scopeSortedIds.includes(f.id));
+      renderScopeGame();
+    }
+
+    function renderScopeGame() {
+      document.getElementById('scope-sorted-count').textContent = state.scopeSortedIds.length;
+
+      // Render sorted lists
+      const mvpList = document.getElementById('scope-list-mvp');
+      const futureList = document.getElementById('scope-list-future');
+      mvpList.innerHTML = '';
+      futureList.innerHTML = '';
+
+      SCOPE_FEATURES.forEach(f => {
+        if (state.scopeSortedIds.includes(f.id)) {
+          const li = `<li class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-medium flex items-center justify-between"><span>${f.title}</span><i class="fa-solid fa-check text-emerald-500"></i></li>`;
+          if (f.type === 'mvp') mvpList.innerHTML += li;
+          else futureList.innerHTML += li;
+        }
+      });
+
+      const cardBox = document.getElementById('scope-card-box');
+      if (state.scopeSortedIds.length >= SCOPE_FEATURES.length) {
+        cardBox.innerHTML = `
+          <div class="py-3">
+            <div class="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-600 mx-auto flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h4 class="font-extrabold text-lg">Scope Creep Defeated!</h4>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">You kept your 14-week MVP realistic and saved the flashy extras for "Future Work" in your final report. Supervisors love realistic scoping!</p>
+          </div>
+        `;
+        return;
+      }
+
+      const currentFeat = SCOPE_FEATURES[currentScopeIndex];
+      document.getElementById('scope-feature-title').textContent = currentFeat.title;
+      document.getElementById('scope-feature-desc').textContent = currentFeat.desc;
+    }
+
+    function classifyScopeFeature(choice) {
+      const currentFeat = SCOPE_FEATURES[currentScopeIndex];
+      const fb = document.getElementById('scope-feedback');
+
+      if (choice === currentFeat.type) {
+        fb.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Spot on! ${currentFeat.reason}</span>`;
+        if (!state.scopeSortedIds.includes(currentFeat.id)) {
+          state.scopeSortedIds.push(currentFeat.id);
+          if (state.scopeSortedIds.length === SCOPE_FEATURES.length) {
+            awardXP(80, 'Completed Scope Creep Defense!');
+          } else {
+            showToast('Good judgment! +1 Feature sorted', 'info');
+            saveState();
+          }
+        }
+        currentScopeIndex = SCOPE_FEATURES.findIndex(f => !state.scopeSortedIds.includes(f.id));
+        renderScopeGame();
+      } else {
+        fb.innerHTML = `<span class="text-rose-600 dark:text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i> Careful! ${currentFeat.reason}</span>`;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. MODULE 3: SUPERVISOR & COACH EQ SIMULATOR
+    // ---------------------------------------------------------
+    const EQ_SCENARIOS = [
+      {
+        persona: 'Dr. Sarah Lim (FYP Supervisor)',
+        turns: [
+          {
+            supervisorMsg: 'Hi! How is your database connection coming along this week?',
+            options: [
+              {
+                text: '"Dr, my code doesn\'t work at all. Can you fix it for me?"',
+                scoreDelta: -25,
+                coachNote: 'Low EQ & Passive: Saying "it doesn\'t work" without details forces your supervisor to guess. Never ask them to write/fix your code directly.',
+                replyMsg: 'I can\'t debug blindly without knowing what error you got. Please show me what you tried first.'
+              },
+              {
+                text: '"Hi Dr. Sarah! I connected the frontend form, but got Error 1045 (Access Denied) on MySQL. I checked my password in .env and restarted XAMPP—could we look at my config file for 5 mins?"',
+                scoreDelta: +25,
+                coachNote: 'High EQ & Structured! You stated: (1) What works, (2) The exact error code, (3) What you already tried, and (4) A clear 5-minute ask.',
+                replyMsg: 'Great troubleshooting! Since you already checked .env, let\'s check the MySQL port number—it\'s probably 3307 instead of 3306.'
+              },
+              {
+                text: '*Ignore message for 4 days until the meeting*',
+                scoreDelta: -30,
+                coachNote: 'Avoidance hurts trust! Supervisors prefer early honest updates over radio silence.',
+                replyMsg: 'I noticed you didn\'t reply all week. Communication is part of your FYP evaluation.'
+              }
+            ]
+          },
+          {
+            supervisorMsg: 'That fixed the port issue! What is your plan before next Friday\'s progress check?',
+            options: [
+              {
+                text: '"I will finish the CRUD operations for User Profile and push the code to GitHub by Wednesday so you can review."',
+                scoreDelta: +15,
+                coachNote: 'Proactive & Specific! Committing to a clear deliverable and deadline builds massive trust.',
+                replyMsg: 'Sounds like a solid plan. Keep up the great momentum!'
+              },
+              {
+                text: '"I will try my best to do some coding if I have free time."',
+                scoreDelta: -10,
+                coachNote: 'Too vague! "Try to do some coding" sounds uncommitted. Always name a concrete feature and target day.',
+                replyMsg: 'Please set a specific target feature so we can measure your progress properly.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        persona: 'Dr. Sarah Lim (FYP Supervisor)',
+        turns: [
+          {
+            supervisorMsg: 'Your Literature Review draft was due yesterday at 5 PM, and I haven\'t received it yet. Everything okay?',
+            options: [
+              {
+                text: '"Sorry Dr, my laptop crashed and my Wi-Fi died and I had other assignments so I couldn\'t do anything."',
+                scoreDelta: -20,
+                coachNote: 'Excuse-heavy & No Solution: Blaming multiple external factors without offering a new submission date frustrates coaches.',
+                replyMsg: 'I understand things happen, but you need to tell me before the deadline and give me a concrete plan.'
+              },
+              {
+                text: '"I apologize for missing yesterday\'s deadline, Dr. Sarah—I underestimated the time needed to summarize the IEEE papers. I have completed 70% and will email the full draft by tomorrow 6 PM."',
+                scoreDelta: +25,
+                coachNote: 'Accountable & Solution-Oriented! You owned the mistake honestly without excuses, shared current progress (70%), and set a firm recovery deadline.',
+                replyMsg: 'Thank you for being honest and taking ownership. Tomorrow 6 PM works—looking forward to reading it.'
+              }
+            ]
+          },
+          {
+            supervisorMsg: 'To prevent last-minute rushes next time, how should we adjust your weekly workflow?',
+            options: [
+              {
+                text: '"I\'ll break chapters into smaller 2-day milestones and send a quick bullet-point update every Wednesday."',
+                scoreDelta: +15,
+                coachNote: 'Growth Mindset! Turning a mistake into a better system proves maturity.',
+                replyMsg: 'That\'s a great habit. Small consistent milestones make FYP stress-free.'
+              },
+              {
+                text: '"Don\'t worry, I\'ll just stay up all night before the final submission."',
+                scoreDelta: -15,
+                coachNote: 'All-nighters lead to sloppy reports and burnout. Supervisors want steady engineering discipline.',
+                replyMsg: 'Cramming rarely works for an FYP. Let\'s stick to weekly milestones instead.'
+              }
+            ]
+          }
+        ]
+      },
+      {
+        persona: 'Mr. Daniel Ong (Industry Coach)',
+        turns: [
+          {
+            supervisorMsg: 'I tested your prototype UI. Honestly, the navigation is confusing—a real user wouldn\'t know where to click first, and the font contrast is hard to read.',
+            options: [
+              {
+                text: '"Well, I like dark purple text on black background, and it works fine on my screen so I don\'t see the problem."',
+                scoreDelta: -30,
+                coachNote: 'Defensive Ego! Industry coaches critique your product to make you employable, not to attack you personally.',
+                replyMsg: 'Remember, you are building this for end-users, not just for yourself. Usability matters.'
+              },
+              {
+                text: '"Thank you for the honest feedback, Mr. Daniel! That makes sense—I was too close to the design to notice. Should I add a step-by-step home dashboard and switch to high-contrast colors?"',
+                scoreDelta: +25,
+                coachNote: 'High EQ! You thanked the coach, stayed curious instead of defensive, and proposed an immediate UX improvement.',
+                replyMsg: 'Yes! A clear call-to-action button on the home dashboard and higher contrast will instantly elevate your demo.'
+              }
+            ]
+          },
+          {
+            supervisorMsg: 'Also, your system diagram in the slides looks a bit cluttered. How will you clean it up?',
+            options: [
+              {
+                text: '"I\'ll split it into two clean diagrams: a high-level overview first, then a detailed database schema slide."',
+                scoreDelta: +15,
+                coachNote: 'Excellent communication clarity! Splitting complex diagrams makes examiners understand your work effortlessly.',
+                replyMsg: 'Spot on. Examiners will appreciate that clarity during your defense!'
+              },
+              {
+                text: '"I\'ll just shrink the font size so everything fits on one slide."',
+                scoreDelta: -15,
+                coachNote: 'Tiny fonts make slides unreadable! Splitting information cleanly is always better.',
+                replyMsg: 'Please don\'t shrink the font—split it across two clear slides instead.'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let activeEqScenario = 0;
+    let activeEqTurn = 0;
+    let eqScore = 70;
+    let eqChatHistory = [];
+
+    function loadEqScenario(idx) {
+      activeEqScenario = idx;
+      activeEqTurn = 0;
+      eqScore = 70;
+      const sc = EQ_SCENARIOS[idx];
+      eqChatHistory = [{ sender: 'supervisor', text: sc.turns[0].supervisorMsg }];
+
+      [0, 1, 2].forEach(i => {
+        const btn = document.getElementById(`eq-tab-${i}`);
+        const doneBadge = document.getElementById(`eq-done-${i}`);
+        const isSolved = state.eqScenariosSolved.includes(i);
+
+        doneBadge.textContent = isSolved ? 'Mastered ✓' : 'Unfinished';
+        doneBadge.className = isSolved ? 'text-xs font-bold text-emerald-600 dark:text-emerald-400' : 'text-xs font-bold text-slate-400';
+
+        if (i === idx) {
+          btn.className = 'eq-scenario-btn p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20 text-left transition';
+        } else {
+          btn.className = 'eq-scenario-btn p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 text-left transition';
+        }
+      });
+
+      document.getElementById('eq-persona-name').textContent = sc.persona;
+      document.getElementById('eq-coach-feedback').textContent = 'Choose a response on the left to see how your supervisor perceives your communication style!';
+      updateEqMeter();
+      renderEqChat();
+    }
+
+    function updateEqMeter() {
+      eqScore = Math.max(10, Math.min(100, eqScore));
+      const scoreEl = document.getElementById('eq-meter-score');
+      const labelEl = document.getElementById('eq-meter-label');
+      const barEl = document.getElementById('eq-meter-bar');
+
+      scoreEl.textContent = `${eqScore}%`;
+      barEl.style.width = `${eqScore}%`;
+
+      if (eqScore >= 85) {
+        barEl.className = 'h-full bg-emerald-500 transition-all duration-500';
+        labelEl.textContent = 'Impressed & Trusting';
+        labelEl.className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5';
+      } else if (eqScore >= 60) {
+        barEl.className = 'h-full bg-amber-500 transition-all duration-500';
+        labelEl.textContent = 'Neutral / Needs Clarity';
+        labelEl.className = 'text-xs font-bold text-amber-600 dark:text-amber-400 mt-0.5';
+      } else {
+        barEl.className = 'h-full bg-rose-500 transition-all duration-500';
+        labelEl.textContent = 'Frustrated / Concerned';
+        labelEl.className = 'text-xs font-bold text-rose-600 dark:text-rose-400 mt-0.5';
+      }
+    }
+
+    function renderEqChat() {
+      const sc = EQ_SCENARIOS[activeEqScenario];
+      const feed = document.getElementById('eq-chat-feed');
+      const optionsBox = document.getElementById('eq-reply-options');
+
+      document.getElementById('eq-step-badge').textContent = `Turn ${Math.min(activeEqTurn + 1, sc.turns.length)}/${sc.turns.length}`;
+
+      feed.innerHTML = eqChatHistory.map(msg => {
+        if (msg.sender === 'supervisor') {
+          return `
+            <div class="flex items-start gap-2.5 max-w-[85%]">
+              <div class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center shrink-0 mt-1">
+                <i class="fa-solid fa-user-tie"></i>
+              </div>
+              <div class="p-3.5 rounded-2xl rounded-tl-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm shadow-sm">
+                ${msg.text}
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="flex items-start justify-end gap-2.5">
+              <div class="p-3.5 rounded-2xl rounded-tr-none bg-indigo-600 text-white text-xs sm:text-sm max-w-[85%] shadow-sm">
+                ${msg.text}
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+      feed.scrollTop = feed.scrollHeight;
+
+      if (activeEqTurn >= sc.turns.length) {
+        const passed = eqScore >= 80;
+        if (passed && !state.eqScenariosSolved.includes(activeEqScenario)) {
+          state.eqScenariosSolved.push(activeEqScenario);
+          awardXP(60, 'Mastered Supervisor EQ Scenario!');
+          document.getElementById(`eq-done-${activeEqScenario}`).textContent = 'Mastered ✓';
+          document.getElementById(`eq-done-${activeEqScenario}`).className = 'text-xs font-bold text-emerald-600 dark:text-emerald-400';
+        }
+        optionsBox.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2">
+            <span class="text-xs sm:text-sm font-bold ${passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+              ${passed ? 'Scenario Complete! Great professionalism.' : 'Scenario ended with low EQ score. Try replaying for 80%+!'}
+            </span>
+            <button onclick="loadEqScenario(${activeEqScenario})" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition shrink-0">
+              <i class="fa-solid fa-rotate-right mr-1"></i> Replay Scenario
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const currentTurn = sc.turns[activeEqTurn];
+      optionsBox.innerHTML = `
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Select your reply:</p>
+        <div class="space-y-2">
+          ${currentTurn.options.map((opt, idx) => `
+            <button onclick="selectEqReply(${idx})" class="w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 text-xs sm:text-sm font-medium transition">
+              ${opt.text}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function selectEqReply(optIdx) {
+      const sc = EQ_SCENARIOS[activeEqScenario];
+      const turn = sc.turns[activeEqTurn];
+      const chosen = turn.options[optIdx];
+
+      eqScore += chosen.scoreDelta;
+      updateEqMeter();
+
+      eqChatHistory.push({ sender: 'student', text: chosen.text });
+      eqChatHistory.push({ sender: 'supervisor', text: chosen.replyMsg });
+
+      document.getElementById('eq-coach-feedback').innerHTML = `
+        <strong class="${chosen.scoreDelta > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+          ${chosen.scoreDelta > 0 ? `+${chosen.scoreDelta}% EQ Boost!` : `${chosen.scoreDelta}% EQ Drop!`}
+        </strong><br/>
+        ${chosen.coachNote}
+      `;
+
+      activeEqTurn++;
+      if (activeEqTurn < sc.turns.length) {
+        eqChatHistory.push({ sender: 'supervisor', text: sc.turns[activeEqTurn].supervisorMsg });
+      }
+      renderEqChat();
+    }
+
+    // ---------------------------------------------------------
+    // 7. MODULE 4: FINAL BOSS QUIZ & CERTIFICATE GENERATOR
+    // ---------------------------------------------------------
+    const BOSS_QUESTIONS = [
+      {
+        q: '1. [Architecture] In a standard FYP Web or Mobile App, why should the Frontend talk to a REST API instead of connecting directly to the SQL Database?',
+        options: [
+          'Because SQL Databases only work on Apple computers.',
+          'For security, validation, and separating user interface from backend business logic.',
+          'Because REST APIs automatically write your thesis report.'
+        ],
+        answer: 1,
+        explain: 'Exposing database credentials in Frontend code lets anyone hack your database. An API acts as a secure gatekeeper!'
+      },
+      {
+        q: '2. [Critical Thinking] Your backend crashes with an error message you have never seen before. What is the smartest immediate action?',
+        options: [
+          'Read the exact error line/stack trace, check what you changed recently, and search the specific error code.',
+          'Panic, delete your repository, and change your FYP title.',
+          'Email your supervisor saying "My code is broken" with zero screenshots.'
+        ],
+        answer: 0,
+        explain: 'Reading stack traces and isolating recent changes is the core superpower of every software engineer.'
+      },
+      {
+        q: '3. [Project Management] Two weeks before FYP submission, you get a cool idea to add Voice Recognition and AR 3D Models. What should you do?',
+        options: [
+          'Rewrite your entire app to include them even if login breaks.',
+          'Document them in "Chapter 6: Future Work" and focus on polishing & testing your core MVP features.',
+          'Skip testing completely so you have time for 3D animations.'
+        ],
+        answer: 1,
+        explain: 'Protecting your working MVP from late Scope Creep guarantees a smooth, bug-free live demo!'
+      },
+      {
+        q: '4. [Supervisor EQ] You realize on Tuesday that you won\'t finish the task promised for Thursday\'s meeting. What is the highest-EQ move?',
+        options: [
+          'Skip Thursday\'s meeting and pretend you forgot.',
+          'Message your supervisor on Tuesday: explain what is completed, why the blocker occurred, and propose a realistic revised date.',
+          'Blame your teammates or internet provider on Thursday afternoon.'
+        ],
+        answer: 1,
+        explain: 'Early transparency + a concrete recovery plan shows professionalism and earns supervisor respect.'
+      },
+      {
+        q: '5. [Version Control] You are about to test a risky new algorithm on your working FYP code. How do you protect yourself?',
+        options: [
+          'Create a new Git branch or commit a clean save point ("git commit") first.',
+          'Copy the folder onto a floppy disk.',
+          'Edit the live production code directly with no backup.'
+        ],
+        answer: 0,
+        explain: 'Git branches and commits let you experiment fearlessly knowing you can revert in one click.'
+      }
+    ];
+
+    let bossAnswers = {};
+    let bossSubmitted = false;
+
+    function initBossQuiz() {
+      bossAnswers = {};
+      bossSubmitted = false;
+      renderBossQuiz();
+      updateCertificateView();
+    }
+
+    function renderBossQuiz() {
+      const container = document.getElementById('boss-quiz-container');
+      let html = `<div class="space-y-6">`;
+
+      BOSS_QUESTIONS.forEach((item, qIdx) => {
+        html += `
+          <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3">
+            <h4 class="font-bold text-sm sm:text-base">${item.q}</h4>
+            <div class="space-y-2">
+              ${item.options.map((opt, oIdx) => {
+                const isSelected = bossAnswers[qIdx] === oIdx;
+                let btnStyle = isSelected
+                  ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 font-semibold'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-400';
+
+                if (bossSubmitted) {
+                  if (oIdx === item.answer) {
+                    btnStyle = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold';
+                  } else if (isSelected && oIdx !== item.answer) {
+                    btnStyle = 'border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200';
+                  }
+                }
+
+                return `
+                  <button ${bossSubmitted ? 'disabled' : ''} onclick="selectBossOption(${qIdx}, ${oIdx})" class="w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm transition flex items-center justify-between gap-2 ${btnStyle}">
+                    <span>${opt}</span>
+                    ${bossSubmitted && oIdx === item.answer ? '<i class="fa-solid fa-circle-check text-emerald-500 shrink-0"></i>' : ''}
+                    ${bossSubmitted && isSelected && oIdx !== item.answer ? '<i class="fa-solid fa-circle-xmark text-rose-500 shrink-0"></i>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${bossSubmitted ? `<p class="text-xs text-slate-600 dark:text-slate-300 pt-1"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> ${item.explain}</p>` : ''}
+          </div>
+        `;
+      });
+
+      if (!bossSubmitted) {
+        html += `
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-xs text-slate-500">Answered: ${Object.keys(bossAnswers).length} / ${BOSS_QUESTIONS.length}</span>
+            <button onclick="submitBossQuiz()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg transition">
+              <i class="fa-solid fa-bolt mr-1.5"></i> Submit Final Boss Challenge
+            </button>
+          </div>
+        `;
+      } else {
+        const score = calculateBossScore();
+        const passed = score >= 4;
+        html += `
+          <div class="p-5 rounded-2xl ${passed ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800'} border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h4 class="font-extrabold text-lg ${passed ? 'text-emerald-800 dark:text-emerald-200' : 'text-amber-800 dark:text-amber-200'}">
+                You Scored ${score} / ${BOSS_QUESTIONS.length} (${Math.round((score / BOSS_QUESTIONS.length) * 100)}%)
+              </h4>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                ${passed ? 'Amazing job! Scroll down to view and print your official FYP Readiness Certificate.' : 'You need at least 4/5 to unlock the certificate. Review the hints above and try again!'}
+              </p>
+            </div>
+            <button onclick="initBossQuiz()" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 transition shrink-0">
+              <i class="fa-solid fa-rotate-right mr-1"></i> Retake Quest
+            </button>
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function selectBossOption(qIdx, oIdx) {
+      bossAnswers[qIdx] = oIdx;
+      renderBossQuiz();
+    }
+
+    function calculateBossScore() {
+      let score = 0;
+      BOSS_QUESTIONS.forEach((q, idx) => {
+        if (bossAnswers[idx] === q.answer) score++;
+      });
+      return score;
+    }
+
+    function submitBossQuiz() {
+      if (Object.keys(bossAnswers).length < BOSS_QUESTIONS.length) {
+        showToast('Please answer all 5 questions before submitting!', 'error');
+        return;
+      }
+      bossSubmitted = true;
+      const score = calculateBossScore();
+
+      if (score >= 4) {
+        const firstTimePass = !state.bossCompleted;
+        state.bossCompleted = true;
+        state.bossScore = Math.max(state.bossScore, score);
+        if (firstTimePass) {
+          awardXP(120, 'Defeated the FYP Readiness Boss!');
+        } else {
+          saveState();
+        }
+        triggerCelebration();
+      }
+      renderBossQuiz();
+      updateCertificateView();
+    }
+
+    function updateCertificateView() {
+      const certSection = document.getElementById('certificate-section');
+      if (state.bossCompleted) {
+        certSection.classList.remove('hidden');
+        document.getElementById('cert-student-name').textContent = state.studentName || 'CS Pre-Boarding Cadet';
+        document.getElementById('cert-rank').textContent = getCurrentLevelInfo(state.xp).title;
+        document.getElementById('cert-xp').textContent = `${state.xp} XP`;
+        document.getElementById('cert-score').textContent = `${state.bossScore} / ${BOSS_QUESTIONS.length}`;
+        document.getElementById('cert-date').textContent = new Date().toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      } else {
+        certSection.classList.add('hidden');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 8. MASTER UI SYNC
+    // ---------------------------------------------------------
+    function updateAllUI() {
+      // Name
+      const displayName = state.studentName || 'Cadet';
+      document.getElementById('dash-student-name').textContent = displayName;
+
+      // Level & XP
+      const lvl = getCurrentLevelInfo(state.xp);
+      const nextLvl = LEVELS.find(l => l.level === lvl.level + 1);
+      const pct = nextLvl
+        ? Math.min(100, Math.round(((state.xp - lvl.minXp) / (nextLvl.minXp - lvl.minXp)) * 100))
+        : 100;
+
+      document.getElementById('header-level-badge').textContent = `Lvl ${lvl.level}`;
+      document.getElementById('header-rank-title').textContent = lvl.title;
+      document.getElementById('header-xp-bar').style.width = `${Math.max(8, pct)}%`;
+      document.getElementById('header-xp-text').textContent = `${state.xp} XP`;
+      document.getElementById('header-streak').textContent = `${state.streak} Day${state.streak > 1 ? 's' : ''}`;
+
+      document.getElementById('dash-rank-icon').innerHTML = `<i class="fa-solid ${lvl.icon}"></i>`;
+      document.getElementById('dash-rank-name').textContent = `Level ${lvl.level}: ${lvl.title}`;
+      document.getElementById('dash-xp-bar').style.width = `${Math.max(8, pct)}%`;
+      document.getElementById('dash-xp-current').textContent = `${state.xp} XP`;
+
+      if (nextLvl) {
+        document.getElementById('dash-next-level-hint').textContent = `Earn ${nextLvl.minXp - state.xp} more XP to reach ${nextLvl.title}`;
+        document.getElementById('dash-xp-target').textContent = `${nextLvl.minXp} XP`;
+      } else {
+        document.getElementById('dash-next-level-hint').textContent = 'Maximum Rank Achieved! You are FYP Ready!';
+        document.getElementById('dash-xp-target').textContent = 'MAX';
+      }
+
+      // 4 Pillars Calculation
+      const techPct = Math.round(((state.analogiesRead.length + state.archSolved.length) / 7) * 100);
+      const critPct = Math.round((state.whyCasesSolved.length / 2) * 100);
+      const eqPct = Math.round((state.eqScenariosSolved.length / 3) * 100);
+      const pmPct = Math.round(((state.scopeSortedIds.length + (state.bossCompleted ? 2 : 0)) / 8) * 100);
+
+      document.getElementById('pillar-tech-pct').textContent = `${techPct}%`;
+      document.getElementById('pillar-tech-bar').style.width = `${techPct}%`;
+
+      document.getElementById('pillar-critical-pct').textContent = `${critPct}%`;
+      document.getElementById('pillar-critical-bar').style.width = `${critPct}%`;
+
+      document.getElementById('pillar-eq-pct').textContent = `${eqPct}%`;
+      document.getElementById('pillar-eq-bar').style.width = `${eqPct}%`;
+
+      document.getElementById('pillar-pm-pct').textContent = `${pmPct}%`;
+      document.getElementById('pillar-pm-bar').style.width = `${pmPct}%`;
+
+      // Roadmap & Nav Status Dots
+      updateStatusBadge('tech', techPct === 100, techPct > 0);
+      updateStatusBadge('critical', critPct === 100 && state.scopeSortedIds.length === 6, critPct > 0 || state.scopeSortedIds.length > 0);
+      updateStatusBadge('eq', eqPct === 100, eqPct > 0);
+      updateStatusBadge('boss', state.bossCompleted, false);
+
+      // Badges Shelf
+      const badgesGrid = document.getElementById('badges-grid');
+      badgesGrid.innerHTML = BADGES.map(b => {
+        const isUnlocked = b.unlocked();
+        return `
+          <div class="p-3 rounded-xl border ${isUnlocked ? 'border-amber-300 dark:border-amber-700/60 bg-amber-50/40 dark:bg-amber-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 opacity-60'} flex items-center gap-2.5" title="${b.desc}">
+            <div class="w-9 h-9 rounded-lg ${isUnlocked ? b.color + ' text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'} flex items-center justify-center shrink-0 text-sm">
+              <i class="fa-solid ${isUnlocked ? b.icon : 'fa-lock'}"></i>
+            </div>
+            <div class="min-w-0">
+              <h5 class="text-xs font-bold truncate">${b.name}</h5>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${isUnlocked ? 'Unlocked!' : b.desc}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateCertificateView();
+    }
+
+    function updateStatusBadge(key, isDone, isInProgress) {
+      const roadEl = document.getElementById(`road-status-${key}`);
+      const navDot = document.getElementById(`nav-badge-${key}`);
+      if (!roadEl || !navDot) return;
+
+      if (isDone) {
+        roadEl.textContent = 'Completed ✓';
+        roadEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0';
+        navDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (isInProgress) {
+        roadEl.textContent = 'In Progress';
+        roadEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0';
+        navDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else {
+        roadEl.textContent = key === 'boss' ? 'Challenge' : 'Start';
+        roadEl.className = key === 'boss'
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 shrink-0'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 shrink-0';
+        navDot.className = 'w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600';
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 9. INITIALIZATION ON WINDOW LOAD
+    // ---------------------------------------------------------
+    window.onload = function () {
+      applyTheme();
+
+      // Daily streak check
+      const today = new Date().toDateString();
+      if (state.lastVisitDate !== today) {
+        state.streak += 1;
+        state.lastVisitDate = today;
+      }
+
+      // Prompt for student name on first visit
+      if (!state.studentName) {
+        openNameModal();
+      }
+
+      // Render all modules
+      renderAnalogies();
+      selectArchScenario('web');
+      loadWhyCase(0);
+      initScopeGame();
+      loadEqScenario(0);
+      initBossQuiz();
+
+      updateAllUI();
+      switchTab('dashboard');
+    };
+  </script>
+</body>
+</html>
