@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <!-- Canvas Confetti for Celebrations -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     tailwind.config = {
@@ -98,19 +100,129 @@
   <!-- Toast Notification Container (Replaces alert) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
-  <!-- Student Name Modal (For Personalization & Certificate) -->
-  <div id="name-modal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4">
+  <!-- Student Check-In Gate Modal (Mandatory Student ID & Full Name + Cross-Device Restore) -->
+  <div id="name-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
       <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl mb-4">
-        <i class="fa-solid fa-user-astronaut"></i>
+        <i class="fa-solid fa-id-card-clip"></i>
       </div>
-      <h3 class="text-xl font-bold mb-1">Welcome, Future Graduate!</h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Enter your name so we can track your FYP Pre-Boarding XP and print it on your completion certificate.</p>
-      <input id="student-name-input" type="text" placeholder="e.g., Alex Tan / Nurul Aina" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4 font-medium" />
-      <div class="flex justify-end gap-2">
-        <button onclick="saveStudentName()" class="w-full py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition shadow-md">
-          Start My FYP Adventure <i class="fa-solid fa-arrow-right ml-1"></i>
-        </button>
+      <h3 class="text-xl font-bold mb-1">Student Pre-Boarding Check-In</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Enter your official Matric / Student ID and Full Name. Returning students will automatically restore their cloud progress.</p>
+      
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Matric / Student ID <span class="text-rose-500">*</span></label>
+          <input id="student-id-input" type="text" placeholder="e.g., AI210045 / BCS2026-018" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono uppercase font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Full Name <span class="text-rose-500">*</span></label>
+          <input id="student-name-input" type="text" placeholder="e.g., Alex Tan / Nurul Aina" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium" />
+        </div>
+      </div>
+
+      <div id="checkin-error" class="text-xs font-semibold text-rose-600 dark:text-rose-400 mb-3 hidden"></div>
+
+      <button id="checkin-submit-btn" onclick="saveStudentCheckIn()" class="w-full py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition shadow-md flex items-center justify-center gap-2">
+        <span>Enter FYP Academy</span> <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Lecturer PIN Modal -->
+  <div id="lecturer-pin-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center text-xl mb-4">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h3 class="text-lg font-bold mb-1">Lecturer Monitor Access</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Enter your Lecturer PIN to inspect real-time student progress, completion metrics, and export grades.</p>
+      <input id="lecturer-pin-input" type="password" placeholder="Enter PIN (default: 2026)" onkeydown="if(event.key==='Enter') verifyLecturerPin()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono text-center tracking-widest text-lg mb-3" />
+      <p id="lecturer-pin-error" class="text-xs font-semibold text-rose-600 mb-3 hidden">Incorrect PIN. Please try again.</p>
+      <div class="flex gap-2">
+        <button onclick="closeLecturerPinModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button onclick="verifyLecturerPin()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm transition">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lecturer Monitor Dashboard Modal -->
+  <div id="lecturer-dashboard-modal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg">
+            <i class="fa-solid fa-chalkboard-user"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg leading-tight">Lecturer Monitor Dashboard</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Live CS Pre-Boarding Student Progress & Readiness Analytics</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="fetchLecturerData()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh
+          </button>
+          <button onclick="exportLecturerCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-file-csv"></i> Export CSV
+          </button>
+          <button onclick="closeLecturerDashboard()" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Close Dashboard">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1">
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <span class="text-xs font-bold text-slate-400 uppercase">Total Students</span>
+            <div id="lec-kpi-total" class="text-2xl font-extrabold mt-1 font-mono">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60">
+            <span class="text-xs font-bold text-indigo-500 uppercase">Average XP</span>
+            <div id="lec-kpi-avg-xp" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 font-mono">0 XP</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60">
+            <span class="text-xs font-bold text-purple-500 uppercase">Completed All Modules</span>
+            <div id="lec-kpi-all-mods" class="text-2xl font-extrabold text-purple-600 dark:text-purple-400 mt-1 font-mono">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+            <span class="text-xs font-bold text-emerald-600 uppercase">Boss Exam Pass Rate</span>
+            <div id="lec-kpi-pass-rate" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 font-mono">0%</div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="lecturer-search-input" type="text" oninput="renderLecturerTable()" placeholder="Search by Student ID, Name, or Track..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <span id="lecturer-source-note" class="text-xs text-slate-500"></span>
+        </div>
+
+        <!-- Student Progress Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3 px-4">Student ID</th>
+                <th class="py-3 px-4">Full Name</th>
+                <th class="py-3 px-4">Track</th>
+                <th class="py-3 px-4">Modules Done</th>
+                <th class="py-3 px-4">XP</th>
+                <th class="py-3 px-4">Boss Score</th>
+                <th class="py-3 px-4">Last Activity</th>
+                <th class="py-3 px-4">Last Updated</th>
+              </tr>
+            </thead>
+            <tbody id="lecturer-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -145,24 +257,36 @@
       </div>
 
       <!-- Live Gamification Stats Pill -->
-      <div class="flex items-center gap-2 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Cloud Sync Status Badge -->
+        <div id="cloud-sync-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300" title="Database Synchronization Status">
+          <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="cloud-sync-text">Local Mode</span>
+        </div>
+
         <!-- Streak Badge -->
-        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs font-bold" title="Daily Learning Streak">
+        <div class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs font-bold" title="Daily Learning Streak">
           <i class="fa-solid fa-fire text-amber-500"></i>
           <span id="header-streak">1 Day</span>
         </div>
 
         <!-- Level & XP Pill -->
-        <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60">
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60">
           <span id="header-level-badge" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold">Lvl 1</span>
-          <div class="flex flex-col">
+          <div class="hidden md:flex flex-col">
             <span id="header-rank-title" class="text-xs font-bold text-indigo-950 dark:text-indigo-200 leading-tight">Code Cadet</span>
-            <div class="w-20 sm:w-28 h-1.5 bg-indigo-200 dark:bg-indigo-900 rounded-full overflow-hidden mt-0.5">
+            <div class="w-20 sm:w-24 h-1.5 bg-indigo-200 dark:bg-indigo-900 rounded-full overflow-hidden mt-0.5">
               <div id="header-xp-bar" class="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-500" style="width: 10%"></div>
             </div>
           </div>
           <span id="header-xp-text" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">0 XP</span>
         </div>
+
+        <!-- Lecturer Monitor Button -->
+        <button onclick="openLecturerPinModal()" class="px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-bold transition flex items-center gap-1.5" title="Open Lecturer Progress Monitor">
+          <i class="fa-solid fa-chalkboard-user"></i>
+          <span class="hidden md:inline">Lecturer View</span>
+        </button>
 
         <!-- Theme Toggle -->
         <button onclick="toggleTheme()" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition" title="Toggle Dark/Light Mode">
@@ -208,8 +332,13 @@
       <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 text-white p-6 sm:p-8 shadow-xl">
         <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="space-y-3 max-w-2xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold">
-              <i class="fa-solid fa-sparkles text-amber-300"></i> Zero-Panic FYP Warmup Zone
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold">
+                <i class="fa-solid fa-sparkles text-amber-300"></i> Zero-Panic FYP Warmup Zone
+              </span>
+              <span id="dash-student-id-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 backdrop-blur-sm text-xs font-mono font-bold text-amber-200">
+                ID: NOT SET
+              </span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Hey <span id="dash-student-name" class="underline decoration-amber-300 decoration-2 underline-offset-4">Cadet</span>! Ready to conquer your FYP?
@@ -222,7 +351,7 @@
                 <i class="fa-solid fa-play"></i> Continue Learning
               </button>
               <button onclick="openNameModal()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm transition flex items-center gap-2">
-                <i class="fa-solid fa-pen"></i> Edit Name
+                <i class="fa-solid fa-user-pen"></i> Switch Student
               </button>
             </div>
           </div>
@@ -744,8 +873,11 @@
           <p class="text-xs font-bold uppercase tracking-[0.25em] text-indigo-600">Computer Science Department • Pre-Boarding Academy</p>
           <h2 class="text-2xl sm:text-4xl font-extrabold mt-2 tracking-tight text-slate-900">Certificate of FYP Readiness</h2>
           <p class="text-sm text-slate-500 mt-4">This certifies that</p>
-          <div id="cert-student-name" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 my-2 border-b-2 border-slate-200 inline-block px-8 pb-1">
+          <div id="cert-student-name" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 my-1 border-b-2 border-slate-200 inline-block px-8 pb-1">
             Computer Science Student
+          </div>
+          <div id="cert-student-id" class="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider mb-2">
+            Student ID: —
           </div>
           <p class="text-sm text-slate-600 max-w-xl mx-auto mt-3 leading-relaxed">
             has successfully completed the <strong>FYP Quest Pre-Boarding Training</strong>, demonstrating foundational competency in Software System Architecture, Critical Root-Cause Thinking, Scope Management, and Professional Supervisor Communication (EQ).
@@ -797,16 +929,66 @@
   <!-- JAVASCRIPT APPLICATION LOGIC               -->
   <!-- ========================================== -->
   <script>
+    // ==========================================
+    // SUPABASE CONFIGURATION (PASTE KEYS HERE)
+    // ==========================================
+    const SUPABASE_URL = "https://icgvfsvczbxrbvbxjnjh.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_l5UmzolfFcbvreSTVa7vOQ_7xdS7zra";
+    const LECTURER_PIN = "2026";
+
+    // Initialize Supabase Client safely (falls back to Local Mode if keys are placeholders)
+    let supabaseClient = null;
+    const isSupabaseConfigured =
+      SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_URL.includes("YOUR_SUPABASE_PROJECT_URL") &&
+      !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY") &&
+      typeof window.supabase !== "undefined";
+
+    if (isSupabaseConfigured) {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (err) {
+        console.warn("Supabase initialization failed, using Local Mode:", err);
+      }
+    }
+
+    function setSyncStatus(status) {
+      const dot = document.getElementById("cloud-sync-dot");
+      const text = document.getElementById("cloud-sync-text");
+      if (!dot || !text) return;
+
+      if (!supabaseClient) {
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        text.textContent = "Local Mode";
+        return;
+      }
+
+      if (status === "syncing") {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
+        text.textContent = "Syncing...";
+      } else if (status === "synced") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        text.textContent = "Cloud Synced";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-rose-500";
+        text.textContent = "Offline / Local";
+      }
+    }
+
     // ---------------------------------------------------------
-    // 1. STATE MANAGEMENT & LOCAL STORAGE PERSISTENCE
+    // 1. STATE MANAGEMENT & LOCAL STORAGE + CLOUD PERSISTENCE
     // ---------------------------------------------------------
-    const STORAGE_KEY = 'fyp_quest_student_state_v1';
+    const STORAGE_KEY = 'fyp_quest_student_state_v2';
 
     const defaultState = {
+      studentId: '',
       studentName: '',
+      selectedTrack: 'web',
       xp: 0,
       streak: 1,
       lastVisitDate: new Date().toDateString(),
+      lastEvent: 'Registered',
       theme: 'light',
       // Module 1 Progress
       analogiesRead: [], // array of analogy ids
@@ -835,13 +1017,63 @@
       }
     }
 
-    function saveState() {
+    function getCompletedModulesSummary() {
+      const mods = [];
+      if (state.analogiesRead.length >= 4 && state.archSolved.length >= 3) mods.push('M1: Tech');
+      if (state.whyCasesSolved.length >= 2 && state.scopeSortedIds.length >= 6) mods.push('M2: Critical');
+      if (state.eqScenariosSolved.length >= 3) mods.push('M3: EQ');
+      if (state.bossCompleted) mods.push('M4: Boss');
+      return mods;
+    }
+
+    async function syncToSupabase(eventName = null) {
+      if (eventName) {
+        state.lastEvent = eventName;
+      }
+      if (!supabaseClient || !state.studentId) {
+        setSyncStatus("local");
+        return;
+      }
+
+      setSyncStatus("syncing");
+      try {
+        const unlockedBadgeIds = BADGES.filter(b => b.unlocked()).map(b => b.id);
+        const payload = {
+          student_id: state.studentId.toUpperCase(),
+          student_name: state.studentName || 'CS Cadet',
+          track: state.selectedTrack || 'web',
+          xp: state.xp,
+          streak: state.streak,
+          completed_modules: getCompletedModulesSummary(),
+          badges: unlockedBadgeIds,
+          boss_score: state.bossScore || 0,
+          last_event: state.lastEvent || 'Active',
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await supabaseClient
+          .from('student_progress')
+          .upsert(payload, { onConflict: 'student_id' });
+
+        if (error) throw error;
+        setSyncStatus("synced");
+      } catch (err) {
+        console.warn("Supabase sync warning:", err.message);
+        setSyncStatus("error");
+      }
+    }
+
+    function saveState(eventName = null) {
+      if (eventName) {
+        state.lastEvent = eventName;
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn('Could not save state:', e);
       }
       updateAllUI();
+      syncToSupabase(eventName);
     }
 
     // ---------------------------------------------------------
@@ -925,7 +1157,7 @@
           triggerCelebration();
         }, 500);
       }
-      saveState();
+      saveState(reason);
     }
 
     function triggerCelebration() {
@@ -1008,18 +1240,98 @@
     }
 
     function openNameModal() {
+      document.getElementById('student-id-input').value = state.studentId || '';
       document.getElementById('student-name-input').value = state.studentName || '';
+      document.getElementById('checkin-error').classList.add('hidden');
       document.getElementById('name-modal').classList.remove('hidden');
       document.getElementById('name-modal').classList.add('flex');
     }
 
-    function saveStudentName() {
-      const val = document.getElementById('student-name-input').value.trim();
-      state.studentName = val || 'CS Cadet';
+    async function saveStudentCheckIn() {
+      const idInput = document.getElementById('student-id-input').value.trim().toUpperCase();
+      const nameInput = document.getElementById('student-name-input').value.trim();
+      const errEl = document.getElementById('checkin-error');
+      const btn = document.getElementById('checkin-submit-btn');
+
+      if (!idInput || idInput.length < 3) {
+        errEl.textContent = 'Please enter a valid Matric / Student ID (at least 3 characters).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!nameInput || nameInput.length < 2) {
+        errEl.textContent = 'Please enter your Full Name.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Checking Cloud Record...</span>`;
+
+      let restoredFromCloud = false;
+
+      // Cross-device progress lookup in Supabase
+      if (supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('student_progress')
+            .select('*')
+            .eq('student_id', idInput)
+            .maybeSingle();
+
+          if (!error && data) {
+            // Merge cloud progress if it has equal or greater XP than current local state
+            if (data.xp >= state.xp || state.studentId !== idInput) {
+              state.xp = data.xp || 0;
+              state.streak = Math.max(state.streak, data.streak || 1);
+              state.selectedTrack = data.track || 'web';
+              state.bossScore = data.boss_score || 0;
+              state.bossCompleted = (data.boss_score || 0) >= 4;
+
+              const mods = Array.isArray(data.completed_modules) ? data.completed_modules : [];
+              if (mods.includes('M1: Tech')) {
+                state.analogiesRead = ['api', 'db', 'git', 'frontend_backend'];
+                state.archSolved = ['web', 'mobile', 'ai'];
+              }
+              if (mods.includes('M2: Critical')) {
+                state.whyCasesSolved = [0, 1];
+                state.scopeSortedIds = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'];
+              }
+              if (mods.includes('M3: EQ')) {
+                state.eqScenariosSolved = [0, 1, 2];
+              }
+              restoredFromCloud = true;
+            }
+          }
+        } catch (err) {
+          console.warn('Cloud check-in lookup skipped:', err.message);
+        }
+      }
+
+      state.studentId = idInput;
+      state.studentName = nameInput;
+
+      btn.disabled = false;
+      btn.innerHTML = `<span>Enter FYP Academy</span> <i class="fa-solid fa-arrow-right"></i>`;
+
       document.getElementById('name-modal').classList.add('hidden');
       document.getElementById('name-modal').classList.remove('flex');
-      saveState();
-      showToast(`Welcome aboard, ${state.studentName}!`, 'info');
+
+      // Refresh UI & modules with restored state
+      renderAnalogies();
+      selectArchScenario(state.selectedTrack || 'web');
+      loadWhyCase(0);
+      initScopeGame();
+      loadEqScenario(0);
+      initBossQuiz();
+
+      saveState(restoredFromCloud ? 'Resumed Session' : 'Checked In');
+      showToast(
+        restoredFromCloud
+          ? `Welcome back, ${state.studentName}! Cloud progress restored (${state.xp} XP).`
+          : `Welcome aboard, ${state.studentName} (${state.studentId})!`,
+        'info'
+      );
     }
 
     function openResetModal() {
@@ -1033,10 +1345,11 @@
     }
 
     function confirmResetProgress() {
+      const savedId = state.studentId;
       const savedName = state.studentName;
       const savedTheme = state.theme;
-      state = { ...defaultState, studentName: savedName, theme: savedTheme };
-      saveState();
+      state = { ...defaultState, studentId: savedId, studentName: savedName, theme: savedTheme };
+      saveState('Reset Progress');
       closeResetModal();
       // Re-init interactive modules
       selectArchScenario('web');
@@ -1045,6 +1358,180 @@
       loadEqScenario(0);
       initBossQuiz();
       showToast('Progress reset! Ready for a fresh run.', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 3B. LECTURER MONITOR DASHBOARD (PIN PROTECTED + CSV EXPORT)
+    // ---------------------------------------------------------
+    let lecturerRowsCache = [];
+
+    function openLecturerPinModal() {
+      document.getElementById('lecturer-pin-input').value = '';
+      document.getElementById('lecturer-pin-error').classList.add('hidden');
+      document.getElementById('lecturer-pin-modal').classList.remove('hidden');
+      document.getElementById('lecturer-pin-modal').classList.add('flex');
+      setTimeout(() => document.getElementById('lecturer-pin-input').focus(), 100);
+    }
+
+    function closeLecturerPinModal() {
+      document.getElementById('lecturer-pin-modal').classList.add('hidden');
+      document.getElementById('lecturer-pin-modal').classList.remove('flex');
+    }
+
+    function verifyLecturerPin() {
+      const entered = document.getElementById('lecturer-pin-input').value.trim();
+      if (entered === LECTURER_PIN) {
+        closeLecturerPinModal();
+        document.getElementById('lecturer-dashboard-modal').classList.remove('hidden');
+        document.getElementById('lecturer-dashboard-modal').classList.add('flex');
+        fetchLecturerData();
+      } else {
+        document.getElementById('lecturer-pin-error').classList.remove('hidden');
+      }
+    }
+
+    function closeLecturerDashboard() {
+      document.getElementById('lecturer-dashboard-modal').classList.add('hidden');
+      document.getElementById('lecturer-dashboard-modal').classList.remove('flex');
+    }
+
+    async function fetchLecturerData() {
+      const tbody = document.getElementById('lecturer-table-body');
+      const noteEl = document.getElementById('lecturer-source-note');
+      tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Loading student records...</td></tr>`;
+
+      if (supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('student_progress')
+            .select('*')
+            .order('updated_at', { ascending: false });
+
+          if (error) throw error;
+          lecturerRowsCache = data || [];
+          noteEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-semibold"><i class="fa-solid fa-cloud-check mr-1"></i> Live Supabase Cloud Data (${lecturerRowsCache.length} records)</span>`;
+          renderLecturerTable();
+          return;
+        } catch (err) {
+          console.warn('Error fetching Supabase records:', err.message);
+          noteEl.innerHTML = `<span class="text-amber-600 font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Cloud fetch failed (${err.message}). Showing local device record.</span>`;
+        }
+      } else {
+        noteEl.innerHTML = `<span class="text-slate-500 font-semibold"><i class="fa-solid fa-laptop mr-1"></i> Local Mode (Add Supabase keys in code to view all students across devices)</span>`;
+      }
+
+      // Fallback to current local student if Supabase is not configured
+      lecturerRowsCache = state.studentId
+        ? [{
+            student_id: state.studentId,
+            student_name: state.studentName,
+            track: state.selectedTrack,
+            xp: state.xp,
+            completed_modules: getCompletedModulesSummary(),
+            boss_score: state.bossScore,
+            last_event: state.lastEvent,
+            updated_at: new Date().toISOString()
+          }]
+        : [];
+      renderLecturerTable();
+    }
+
+    function renderLecturerTable() {
+      const query = (document.getElementById('lecturer-search-input').value || '').toLowerCase().trim();
+      const filtered = lecturerRowsCache.filter(r =>
+        (r.student_id || '').toLowerCase().includes(query) ||
+        (r.student_name || '').toLowerCase().includes(query) ||
+        (r.track || '').toLowerCase().includes(query)
+      );
+
+      // Update KPI Cards based on full dataset
+      const total = lecturerRowsCache.length;
+      const avgXp = total ? Math.round(lecturerRowsCache.reduce((acc, r) => acc + (r.xp || 0), 0) / total) : 0;
+      const allModsCount = lecturerRowsCache.filter(r => Array.isArray(r.completed_modules) && r.completed_modules.length >= 4).length;
+      const bossPassedCount = lecturerRowsCache.filter(r => (r.boss_score || 0) >= 4).length;
+      const passRate = total ? Math.round((bossPassedCount / total) * 100) : 0;
+
+      document.getElementById('lec-kpi-total').textContent = total;
+      document.getElementById('lec-kpi-avg-xp').textContent = `${avgXp} XP`;
+      document.getElementById('lec-kpi-all-mods').textContent = `${allModsCount} / ${total}`;
+      document.getElementById('lec-kpi-pass-rate').textContent = `${passRate}%`;
+
+      const tbody = document.getElementById('lecturer-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No matching student records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const mods = Array.isArray(r.completed_modules) ? r.completed_modules : [];
+        const bossPassed = (r.boss_score || 0) >= 4;
+        const formattedTime = r.updated_at
+          ? new Date(r.updated_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : '—';
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">${r.student_id || '—'}</td>
+            <td class="py-3 px-4 font-semibold">${r.student_name || '—'}</td>
+            <td class="py-3 px-4 uppercase text-xs font-bold text-slate-500">${r.track || 'web'}</td>
+            <td class="py-3 px-4">
+              <div class="flex flex-wrap gap-1">
+                ${mods.length > 0
+                  ? mods.map(m => `<span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">${m}</span>`).join('')
+                  : '<span class="text-xs text-slate-400">In Progress</span>'
+                }
+              </div>
+            </td>
+            <td class="py-3 px-4 font-mono font-bold">${r.xp || 0} XP</td>
+            <td class="py-3 px-4">
+              ${(r.boss_score || 0) > 0
+                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${bossPassed ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300'}">${r.boss_score}/5 ${bossPassed ? 'PASS' : 'RETRY'}</span>`
+                : '<span class="text-xs text-slate-400">Not Attempted</span>'
+              }
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">${r.last_event || '—'}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 font-mono">${formattedTime}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportLecturerCsv() {
+      if (lecturerRowsCache.length === 0) {
+        showToast('No student records available to export.', 'error');
+        return;
+      }
+
+      const headers = ['Student ID', 'Full Name', 'Selected Track', 'Modules Completed', 'Total XP', 'Boss Score (out of 5)', 'Certified Ready', 'Last Activity', 'Last Updated'];
+      const csvRows = [headers.join(',')];
+
+      lecturerRowsCache.forEach(r => {
+        const modsStr = Array.isArray(r.completed_modules) ? r.completed_modules.join(' | ') : '';
+        const certified = (r.boss_score || 0) >= 4 ? 'YES' : 'NO';
+        const row = [
+          `"${(r.student_id || '').replace(/"/g, '""')}"`,
+          `"${(r.student_name || '').replace(/"/g, '""')}"`,
+          `"${(r.track || '').replace(/"/g, '""')}"`,
+          `"${modsStr}"`,
+          r.xp || 0,
+          r.boss_score || 0,
+          `"${certified}"`,
+          `"${(r.last_event || '').replace(/"/g, '""')}"`,
+          `"${r.updated_at || ''}"`
+        ];
+        csvRows.push(row.join(','));
+      });
+
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `FYP_Quest_Student_Progress_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('CSV report downloaded!', 'info');
     }
 
     // ---------------------------------------------------------
@@ -1174,6 +1661,7 @@
 
     function selectArchScenario(key) {
       currentArchKey = key;
+      state.selectedTrack = key;
       userPipeline = [];
       document.getElementById('arch-feedback').innerHTML = '';
 
@@ -1932,11 +2420,14 @@
         state.bossCompleted = true;
         state.bossScore = Math.max(state.bossScore, score);
         if (firstTimePass) {
-          awardXP(120, 'Defeated the FYP Readiness Boss!');
+          awardXP(120, `Passed Boss Exam (${score}/5)`);
         } else {
-          saveState();
+          saveState(`Retook Boss Exam (${score}/5)`);
         }
         triggerCelebration();
+      } else {
+        state.bossScore = Math.max(state.bossScore, score);
+        saveState(`Attempted Boss Exam (${score}/5)`);
       }
       renderBossQuiz();
       updateCertificateView();
@@ -1947,6 +2438,7 @@
       if (state.bossCompleted) {
         certSection.classList.remove('hidden');
         document.getElementById('cert-student-name').textContent = state.studentName || 'CS Pre-Boarding Cadet';
+        document.getElementById('cert-student-id').textContent = `Student ID: ${state.studentId || 'VERIFIED'}`;
         document.getElementById('cert-rank').textContent = getCurrentLevelInfo(state.xp).title;
         document.getElementById('cert-xp').textContent = `${state.xp} XP`;
         document.getElementById('cert-score').textContent = `${state.bossScore} / ${BOSS_QUESTIONS.length}`;
@@ -1964,9 +2456,10 @@
     // 8. MASTER UI SYNC
     // ---------------------------------------------------------
     function updateAllUI() {
-      // Name
+      // Name & Student ID
       const displayName = state.studentName || 'Cadet';
       document.getElementById('dash-student-name').textContent = displayName;
+      document.getElementById('dash-student-id-pill').textContent = state.studentId ? `ID: ${state.studentId}` : 'ID: NOT SET';
 
       // Level & XP
       const lvl = getCurrentLevelInfo(state.xp);
@@ -2065,6 +2558,7 @@
     // ---------------------------------------------------------
     window.onload = function () {
       applyTheme();
+      setSyncStatus(supabaseClient ? "synced" : "local");
 
       // Daily streak check
       const today = new Date().toDateString();
@@ -2073,14 +2567,14 @@
         state.lastVisitDate = today;
       }
 
-      // Prompt for student name on first visit
-      if (!state.studentName) {
+      // Prompt for mandatory Student ID & Name on first visit
+      if (!state.studentId || !state.studentName) {
         openNameModal();
       }
 
       // Render all modules
       renderAnalogies();
-      selectArchScenario('web');
+      selectArchScenario(state.selectedTrack || 'web');
       loadWhyCase(0);
       initScopeGame();
       loadEqScenario(0);
